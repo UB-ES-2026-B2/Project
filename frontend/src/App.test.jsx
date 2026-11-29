@@ -63,6 +63,7 @@ describe('initial screen', () => {
     expect(screen.getByRole('heading', { name: 'Hola, tu cuenta' })).toBeInTheDocument();
     expect(screen.getByText('Anuncios recomendados')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Buscar por ubicación' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buscar' })).not.toBeInTheDocument();
     expect(screen.queryByText('Tus favoritos')).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Sesión iniciada' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Crear cuenta' })).not.toBeInTheDocument();

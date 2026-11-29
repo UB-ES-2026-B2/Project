@@ -6,11 +6,13 @@ import SiteFooter from '../../components/landing/SiteFooter.jsx';
 import SiteHeader from '../../components/landing/SiteHeader.jsx';
 import SpaceTypeGrid from '../../components/landing/SpaceTypeGrid.jsx';
 import HeroSearchBar from '../components/search/HeroSearchBar.tsx';
+import LocationSearchBar from '../components/search/LocationSearchBar.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import AuthModal from '../AuthModal.jsx';
+import OperationAndTypeFilter from '../components/filters/OperationAndTypeFilter.tsx';
 import useSearchParams from '../hooks/useSearchParams.ts';
 import SortSelect, { readSort } from '../components/filters/SortSelect.tsx';
-import { readNumericFilters } from '../components/filters/NumericFilterDropdown.tsx';
+import NumericFilterDropdown, { readNumericFilters } from '../components/filters/NumericFilterDropdown.tsx';
 
 function HomePage() {
   const { isAuthenticated } = useAuth();
@@ -164,15 +166,13 @@ function AuthenticatedHomePage() {
   return (
     <>
       <a className="skip-link" href="#destacados">Saltar a los anuncios recomendados</a>
-      <SiteHeader variant="hero" />
-      <main id="inicio" className="home-page personal-home">
-        <HeroSection
-          eyebrow="TU ESPACIO EN LLAR"
-          titleId="personal-home-title"
-          title={`Hola, ${displayName}`}
-          subtitle="Encuentra nuevos espacios y vuelve rápidamente a los anuncios que te interesan."
-          onLocationChange={setLocation}
-        />
+      <SiteHeader />
+      <main id="inicio" className="personal-home">
+        <section className="personal-home__intro" aria-labelledby="personal-home-title">
+          <p className="home-section__eyebrow">TU ESPACIO EN LLAR</p>
+          <h1 id="personal-home-title">Hola, {displayName}</h1>
+          <p>Encuentra nuevos espacios y vuelve rápidamente a los anuncios que te interesan.</p>
+        </section>
 
         <div className="home-content personal-home__content">
           <section
@@ -187,10 +187,15 @@ function AuthenticatedHomePage() {
                 <h2 id="recommended-title" className="home-section__title">
                   Anuncios recomendados
                 </h2>
-                <p className="home-section__description">
-                  Espacios seleccionados para ayudarte a encontrar tu próximo lugar.
-                </p>
               </div>
+              <p className="home-section__description">
+                Espacios seleccionados para ayudarte a encontrar tu próximo lugar.
+              </p>
+            </div>
+            <LocationSearchBar onLocationChange={setLocation} />
+            <div className="catalog-toolbar">
+              <OperationAndTypeFilter />
+              <NumericFilterDropdown />
               <SortSelect />
             </div>
             <PropertyListing
