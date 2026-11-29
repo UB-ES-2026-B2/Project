@@ -2355,14 +2355,23 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   margin: 0 0 24px;
 }
 
-.catalog-toolbar .operation-type-filter,
-.catalog-toolbar .sort-select {
+.catalog-toolbar .operation-type-filter {
   margin: 0;
+}
+
+.catalog-toolbar .sort-select {
+  margin: 0 0 0 auto;
+}
+
+@media (max-width: 720px) {
+  .catalog-toolbar .sort-select {
+    margin-left: 0;
+  }
 }
 
 .sort-select {
