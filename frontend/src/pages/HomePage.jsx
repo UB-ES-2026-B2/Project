@@ -5,13 +5,12 @@ import HowItWorks from '../../components/landing/HowItWorks.jsx';
 import SiteFooter from '../../components/landing/SiteFooter.jsx';
 import SiteHeader from '../../components/landing/SiteHeader.jsx';
 import SpaceTypeGrid from '../../components/landing/SpaceTypeGrid.jsx';
-import LocationSearchBar from '../components/search/LocationSearchBar.tsx';
+import HeroSearchBar from '../components/search/HeroSearchBar.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import AuthModal from '../AuthModal.jsx';
-import OperationAndTypeFilter from '../components/filters/OperationAndTypeFilter.tsx';
 import useSearchParams from '../hooks/useSearchParams.ts';
 import SortSelect, { readSort } from '../components/filters/SortSelect.tsx';
-import NumericFilterDropdown, { readNumericFilters } from '../components/filters/NumericFilterDropdown.tsx';
+import { readNumericFilters } from '../components/filters/NumericFilterDropdown.tsx';
 
 function HomePage() {
   const { isAuthenticated } = useAuth();
@@ -31,6 +30,31 @@ function getPropertyFilters(searchParams) {
   };
 }
 
+function HeroSection({ eyebrow, titleId, title, subtitle, onLocationChange }) {
+  return (
+    <section className="home-hero" aria-labelledby={titleId}>
+      <div className="home-hero__media" aria-hidden="true" />
+      <div className="home-hero__scrim" aria-hidden="true" />
+      <div className="home-hero__inner">
+        <div className="home-hero__search-wrap">
+          <HeroSearchBar onLocationChange={onLocationChange} />
+        </div>
+        <div className="home-hero__bottom">
+          <div className="home-hero__copy">
+            <p className="home-hero__eyebrow">{eyebrow}</p>
+            <h1 id={titleId} className="home-hero__title">{title}</h1>
+            {subtitle && <p className="home-hero__subtitle">{subtitle}</p>}
+          </div>
+          <p className="home-hero__caption" aria-hidden="true">
+            <span>Loft industrial · L&apos;Eixample</span>
+            <small>BARCELONA, ES</small>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function PublicHomePage() {
   const { isAuthenticated } = useAuth();
   // US 1.3.2: la ubicación elegida en el buscador filtra los anuncios (location_id).
@@ -48,28 +72,17 @@ function PublicHomePage() {
   return (
     <>
       <a className="skip-link" href="#destacados">Saltar a los anuncios</a>
-      <SiteHeader />
-      <main id="inicio">
-        <section className="home-hero" aria-labelledby="home-hero-title">
-          <div className="home-hero__inner">
-            <p className="home-hero__eyebrow">HOGARES Y ESPACIOS EN BARCELONA</p>
-            <h1 id="home-hero-title" className="home-hero__title">
-              Encuentra el espacio donde empieza tu próximo capítulo
-            </h1>
-            <p className="home-hero__subtitle">
-              Explora hogares y espacios para vivir, trabajar y emprender.
-            </p>
-            <a className="button button--accent home-hero__button" href="#destacados">
-              Ver anuncios
-              <span aria-hidden="true">→</span>
-            </a>
-            <p className="home-hero__note">Un lugar para cada plan, en Barcelona y alrededores.</p>
-          </div>
-        </section>
+      <SiteHeader variant="hero" />
+      <main id="inicio" className="home-page">
+        <HeroSection
+          eyebrow="HOGARES Y ESPACIOS EN BARCELONA"
+          titleId="home-hero-title"
+          title="Encuentra el espacio donde empieza tu próximo capítulo"
+          subtitle="Explora hogares y espacios para vivir, trabajar y emprender."
+          onLocationChange={setLocation}
+        />
 
         <div className="home-content">
-          <SpaceTypeGrid />
-
           <section
             id="destacados"
             className="home-section"
@@ -82,16 +95,10 @@ function PublicHomePage() {
                 <h2 id="featured-title" className="home-section__title">
                   Anuncios destacados
                 </h2>
+                <p className="home-section__description">
+                  Espacios seleccionados para ayudarte a dar el siguiente paso.
+                </p>
               </div>
-              <p className="home-section__description">
-                Espacios seleccionados para ayudarte a dar el siguiente paso.
-              </p>
-            </div>
-
-            <LocationSearchBar onLocationChange={setLocation} />
-            <div className="catalog-toolbar">
-              <OperationAndTypeFilter />
-              <NumericFilterDropdown />
               <SortSelect />
             </div>
 
@@ -130,6 +137,7 @@ function PublicHomePage() {
             )}
           </section>
 
+          <SpaceTypeGrid />
           <HowItWorks />
         </div>
       </main>
@@ -156,13 +164,15 @@ function AuthenticatedHomePage() {
   return (
     <>
       <a className="skip-link" href="#destacados">Saltar a los anuncios recomendados</a>
-      <SiteHeader />
-      <main id="inicio" className="personal-home">
-        <section className="personal-home__intro" aria-labelledby="personal-home-title">
-          <p className="home-section__eyebrow">TU ESPACIO EN LLAR</p>
-          <h1 id="personal-home-title">Hola, {displayName}</h1>
-          <p>Encuentra nuevos espacios y vuelve rápidamente a los anuncios que te interesan.</p>
-        </section>
+      <SiteHeader variant="hero" />
+      <main id="inicio" className="home-page personal-home">
+        <HeroSection
+          eyebrow="TU ESPACIO EN LLAR"
+          titleId="personal-home-title"
+          title={`Hola, ${displayName}`}
+          subtitle="Encuentra nuevos espacios y vuelve rápidamente a los anuncios que te interesan."
+          onLocationChange={setLocation}
+        />
 
         <div className="home-content personal-home__content">
           <section
@@ -177,15 +187,10 @@ function AuthenticatedHomePage() {
                 <h2 id="recommended-title" className="home-section__title">
                   Anuncios recomendados
                 </h2>
+                <p className="home-section__description">
+                  Espacios seleccionados para ayudarte a encontrar tu próximo lugar.
+                </p>
               </div>
-              <p className="home-section__description">
-                Espacios seleccionados para ayudarte a encontrar tu próximo lugar.
-              </p>
-            </div>
-            <LocationSearchBar onLocationChange={setLocation} />
-            <div className="catalog-toolbar">
-              <OperationAndTypeFilter />
-              <NumericFilterDropdown />
               <SortSelect />
             </div>
             <PropertyListing

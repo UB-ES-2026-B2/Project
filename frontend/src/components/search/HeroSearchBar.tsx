@@ -1,0 +1,31 @@
+import LocationSearchBar, { type LocationSuggestion } from './LocationSearchBar';
+import NumericFilterDropdown from '../filters/NumericFilterDropdown';
+import { OperationFilter, PropertyTypeFilter } from '../filters/OperationAndTypeFilter';
+
+type HeroSearchBarProps = {
+  onLocationChange?: (location: LocationSuggestion | null) => void;
+};
+
+/** Barra de búsqueda principal en 4 secciones: tipo, ubicación, operación y precio/tamaño. */
+function HeroSearchBar({ onLocationChange }: HeroSearchBarProps) {
+  const scrollToResults = () => {
+    document.getElementById('destacados')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div className="hero-search" aria-label="Buscador principal de inmuebles">
+      <div className="hero-search__segments">
+        <PropertyTypeFilter variant="hero" />
+        <LocationSearchBar variant="hero" onLocationChange={onLocationChange} />
+        <OperationFilter variant="hero" />
+        <NumericFilterDropdown variant="hero" />
+      </div>
+      <button type="button" className="hero-search__submit" onClick={scrollToResults}>
+        Buscar
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  );
+}
+
+export default HeroSearchBar;

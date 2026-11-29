@@ -9,7 +9,7 @@ const LINKS = [
   { href: '/#como-funciona', label: 'Cómo funciona' },
 ];
 
-function SiteHeader() {
+function SiteHeader({ variant = 'default' }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
 
@@ -25,7 +25,7 @@ function SiteHeader() {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="site-header">
+    <header className={`site-header${variant === 'hero' ? ' site-header--hero' : ''}`}>
       <div className="site-header__inner">
         <a className="site-header__brand" href="/#inicio" onClick={closeMenu}>
           <span className="site-header__logo" aria-hidden="true">L</span>
