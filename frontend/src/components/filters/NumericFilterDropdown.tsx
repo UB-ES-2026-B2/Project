@@ -94,12 +94,37 @@ function NumericFilterDropdown() {
     <div className="numeric-filter">
       <button
         type="button"
-        className="numeric-filter__trigger"
+        className={`numeric-filter__trigger${appliedCount > 0 ? ' numeric-filter__trigger--active' : ''}`}
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={open}
       >
-        Precio y tamaño{appliedCount > 0 ? ` (${appliedCount})` : ''}
+        <svg
+          className="numeric-filter__icon"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M3 6h14M3 14h14" />
+          <circle cx="7" cy="6" r="2" fill="currentColor" />
+          <circle cx="13" cy="14" r="2" fill="currentColor" />
+        </svg>
+        <span>Precio y tamaño{appliedCount > 0 ? ` (${appliedCount})` : ''}</span>
+        <svg
+          className="numeric-filter__chevron"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 8l4 4 4-4" />
+        </svg>
       </button>
       {isOpen && (
         <div id={panelId} ref={panelRef} className="numeric-filter__panel" role="dialog" aria-label="Filtros de precio y tamaño">
