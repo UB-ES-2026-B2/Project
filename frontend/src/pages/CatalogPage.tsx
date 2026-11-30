@@ -34,29 +34,31 @@ function CatalogPage() {
     <>
       <SiteHeader />
       <main id="inicio" className="catalog-page">
+        <section className="page-hero" aria-labelledby="featured-title">
+          <div className="page-hero__inner">
+            <p className="page-hero__eyebrow">ENCUENTRA TU LUGAR · BARCELONA</p>
+            <h1 id="featured-title" className="page-hero__title">
+              Anuncios destacados
+            </h1>
+            <p className="page-hero__subtitle">
+              Espacios seleccionados para ayudarte a dar el siguiente paso.
+            </p>
+          </div>
+        </section>
+
         <section
           id="destacados"
           className="home-content home-section catalog-page__section"
           aria-labelledby="featured-title"
           aria-busy={isLoading}
         >
-          <div className="home-section__header">
-            <div>
-              <p className="home-section__eyebrow">ENCUENTRA TU LUGAR</p>
-              <h1 id="featured-title" className="home-section__title">
-                Anuncios destacados
-              </h1>
+          <div className="catalog-controls">
+            <LocationSearchBar onLocationChange={setLocation} />
+            <div className="catalog-toolbar">
+              <OperationAndTypeFilter />
+              <NumericFilterDropdown />
+              <SortSelect />
             </div>
-            <p className="home-section__description">
-              Espacios seleccionados para ayudarte a dar el siguiente paso.
-            </p>
-          </div>
-
-          <LocationSearchBar onLocationChange={setLocation} />
-          <div className="catalog-toolbar">
-            <OperationAndTypeFilter />
-            <NumericFilterDropdown />
-            <SortSelect />
           </div>
 
           {isLoading && (

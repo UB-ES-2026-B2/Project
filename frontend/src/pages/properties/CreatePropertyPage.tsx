@@ -202,11 +202,23 @@ function CreatePropertyPage({
       <>
         <SiteHeader />
         <main className="create-property-page">
-          <section className="create-property-card" aria-labelledby="create-property-title">
-            <h1 id="create-property-title">Inicia sesión para publicar</h1>
-            <p>Necesitas una cuenta para crear y publicar un anuncio.</p>
-            <a className="create-property__submit" href="/login">Iniciar sesión</a>
+          <section className="page-hero" aria-labelledby="create-property-title">
+            <div className="page-hero__inner">
+              <p className="page-hero__eyebrow">PUBLICA TU INMUEBLE</p>
+              <h1 id="create-property-title" className="page-hero__title">
+                Inicia sesión para publicar
+              </h1>
+              <p className="page-hero__subtitle">
+                Necesitas una cuenta para crear y publicar un anuncio.
+              </p>
+            </div>
           </section>
+          <div className="create-property-page__body">
+            <section className="create-property-card create-property-card--auth">
+              <p>Accede a tu cuenta de Llar y publica tu espacio en Barcelona en unos minutos.</p>
+              <a className="create-property__submit" href="/login">Iniciar sesión</a>
+            </section>
+          </div>
         </main>
         <SiteFooter />
       </>
@@ -220,13 +232,18 @@ function CreatePropertyPage({
     <>
       <SiteHeader />
       <main className="create-property-page">
-        <section className="create-property-heading" aria-labelledby="create-property-title">
-          <p className="eyebrow">PUBLICA TU INMUEBLE</p>
-          <h1 id="create-property-title">Crea tu anuncio</h1>
-          <p>Cuéntanos qué espacio ofreces y cómo pueden encontrarlo.</p>
+        <section className="page-hero" aria-labelledby="create-property-title">
+          <div className="page-hero__inner">
+            <p className="page-hero__eyebrow">PUBLICA TU INMUEBLE</p>
+            <h1 id="create-property-title" className="page-hero__title">Crea tu anuncio</h1>
+            <p className="page-hero__subtitle">
+              Cuéntanos qué espacio ofreces y cómo pueden encontrarlo.
+            </p>
+          </div>
         </section>
 
-        <div className="create-property-card">
+        <div className="create-property-page__body">
+          <div className="create-property-card">
           <div className="property-form__tabs" role="tablist" aria-label="Formulario del anuncio">
             <button
               id="property-edit-tab"
@@ -447,6 +464,7 @@ function CreatePropertyPage({
               />
             </div>
           )}
+          </div>
         </div>
       </main>
       <SiteFooter />
