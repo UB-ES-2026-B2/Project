@@ -25,6 +25,8 @@ function renderApp() {
 describe('initial screen', () => {
   afterEach(() => {
     localStorage.removeItem('access_token');
+    localStorage.removeItem('llar_recent_searches');
+    localStorage.removeItem('llar_recent_properties');
     window.history.replaceState(null, '', '/');
   });
 
@@ -50,17 +52,23 @@ describe('initial screen', () => {
     expect(screen.queryByRole('img', { name: 'Sesión iniciada' })).not.toBeInTheDocument();
   });
 
-  it('shows the personalized home when signed in', () => {
+  it('shows the personalized home with activity and newest carousel when signed in', () => {
     localStorage.setItem('access_token', 'test-token');
     useProperties.mockReturnValue({ properties: [], isLoading: false });
 
     renderApp();
 
-    expect(screen.getByRole('heading', { name: 'Hola, tu cuenta' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', {
+      level: 1,
+      name: /^(Buenos días|Buenas tardes|Buenas noches), tu cuenta$/,
+    })).toBeInTheDocument();
     expect(screen.getByText('Anuncios recomendados')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Vuelve donde lo dejaste' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Novedades en Barcelona' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Explora por tipo de espacio' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Cómo funciona' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Buscar por ubicación' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Buscar' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Tus favoritos')).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Sesión iniciada' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Crear cuenta' })).not.toBeInTheDocument();
   });
@@ -185,12 +193,12 @@ describe('initial screen', () => {
     renderApp();
 
     expect(screen.getByRole('tab', { name: 'Compra' })).toHaveAttribute('aria-selected', 'true');
-    expect(useProperties).toHaveBeenLastCalledWith(null, 'sale', ['flat'], { sort: 'newest' });
+    expect(useProperties).toHaveBeenCalledWith(null, 'sale', ['flat'], { sort: 'newest' });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Alquiler' }));
 
     expect(screen.getByRole('tab', { name: 'Alquiler' })).toHaveAttribute('aria-selected', 'true');
     expect(new URLSearchParams(window.location.search).get('operation_type')).toBe('rent');
-    expect(useProperties).toHaveBeenLastCalledWith(null, 'rent', ['flat'], { sort: 'newest' });
+    expect(useProperties).toHaveBeenCalledWith(null, 'rent', ['flat'], { sort: 'newest' });
   });
 });

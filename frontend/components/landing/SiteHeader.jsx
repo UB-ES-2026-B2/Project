@@ -3,15 +3,23 @@ import { useAuth } from '../../src/context/AuthContext.tsx';
 import UserMenu from '../../src/components/UserMenu.tsx';
 import { MenuIcon, UserIcon } from './icons.jsx';
 
-const LINKS = [
+const PUBLIC_LINKS = [
   { href: '/anuncios', label: 'Anuncios' },
   { href: '/#tipos', label: 'Tipos de espacio' },
   { href: '/#como-funciona', label: 'Cómo funciona' },
 ];
 
+const AUTHENTICATED_LINKS = [
+  { href: '/anuncios', label: 'Anuncios' },
+  { href: '/#actividad', label: 'Tu actividad' },
+  { href: '/#novedades', label: 'Novedades' },
+  { href: '/favoritos', label: 'Favoritos' },
+];
+
 function SiteHeader({ variant = 'default' }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
+  const links = isAuthenticated ? AUTHENTICATED_LINKS : PUBLIC_LINKS;
 
   useEffect(() => {
     if (!isMenuOpen) return undefined;
@@ -46,7 +54,7 @@ function SiteHeader({ variant = 'default' }) {
         <div id="site-menu" className={`site-header__menu${isMenuOpen ? ' is-open' : ''}`}>
           <nav aria-label="Principal">
             <ul className="site-header__links">
-              {LINKS.map(({ href, label }) => (
+              {links.map(({ href, label }) => (
                 <li key={href}>
                   <a href={href} onClick={closeMenu}>{label}</a>
                 </li>

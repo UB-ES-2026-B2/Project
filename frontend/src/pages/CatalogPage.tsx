@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PropertyCard, { PropertyCardSkeleton, type Property } from '../../components/catalog/PropertyCard';
 import useProperties from '../../components/catalog/useProperties.js';
 import SiteFooter from '../../components/landing/SiteFooter.jsx';
@@ -10,6 +10,7 @@ import SortSelect, { readSort } from '../components/filters/SortSelect';
 import LocationSearchBar, { type LocationSuggestion } from '../components/search/LocationSearchBar';
 import { useAuth } from '../context/AuthContext';
 import useSearchParams from '../hooks/useSearchParams';
+import { saveRecentSearch } from '../utils/recentActivity';
 
 function CatalogPage() {
   const { isAuthenticated } = useAuth();
@@ -24,6 +25,10 @@ function CatalogPage() {
   );
   const properties = rawProperties as Property[];
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  useEffect(() => {
+    saveRecentSearch(searchParams);
+  }, [searchParams]);
 
   return (
     <>

@@ -1,6 +1,7 @@
 import LocationSearchBar, { type LocationSuggestion } from './LocationSearchBar';
 import NumericFilterDropdown from '../filters/NumericFilterDropdown';
 import { OperationFilter, PropertyTypeFilter } from '../filters/OperationAndTypeFilter';
+import { saveRecentSearch } from '../../utils/recentActivity';
 
 type HeroSearchBarProps = {
   onLocationChange?: (location: LocationSuggestion | null) => void;
@@ -13,6 +14,7 @@ function HeroSearchBar({
   onNavigate = (path) => window.location.assign(path),
 }: HeroSearchBarProps) {
   const goToResults = () => {
+    saveRecentSearch(new URLSearchParams(window.location.search));
     onNavigate(`/anuncios${window.location.search}`);
   };
 
