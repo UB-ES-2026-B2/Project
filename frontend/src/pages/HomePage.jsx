@@ -5,6 +5,7 @@ import HowItWorks from '../../components/landing/HowItWorks.jsx';
 import SiteFooter from '../../components/landing/SiteFooter.jsx';
 import SiteHeader from '../../components/landing/SiteHeader.jsx';
 import SpaceTypeGrid from '../../components/landing/SpaceTypeGrid.jsx';
+import BarcelonaZones from '../../components/landing/BarcelonaZones.jsx';
 import HeroSearchBar from '../components/search/HeroSearchBar.tsx';
 import LocationSearchBar from '../components/search/LocationSearchBar.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -140,6 +141,11 @@ function PublicHomePage() {
           </section>
 
           <SpaceTypeGrid />
+        </div>
+
+        <BarcelonaZones />
+
+        <div className="home-content">
           <HowItWorks />
         </div>
       </main>
@@ -209,6 +215,11 @@ function AuthenticatedHomePage() {
           </section>
 
           <SpaceTypeGrid />
+        </div>
+
+        <BarcelonaZones />
+
+        <div className="home-content">
           <HowItWorks />
         </div>
       </main>

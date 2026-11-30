@@ -1422,6 +1422,158 @@ h1 {
   }
 }
 
+/* Sección oscura de distritos de Barcelona */
+.barcelona-zones {
+  padding: 80px 0;
+  background: #141716;
+  color: #fff;
+}
+
+.barcelona-zones__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 56px;
+  align-items: stretch;
+  width: min(1180px, 100% - 32px);
+  margin: 0 auto;
+}
+
+.barcelona-zones__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.barcelona-zones__title {
+  max-width: 15ch;
+  margin: 0;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-size: clamp(30px, 3.8vw, 44px);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.06;
+  color: #fff;
+}
+
+.barcelona-zones__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barcelona-zones__row {
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+}
+
+.barcelona-zones__item {
+  display: inline-flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 13px 0;
+  border: 0;
+  background: transparent;
+  color: #838b86;
+  text-align: left;
+  cursor: pointer;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+.barcelona-zones__item:hover,
+.barcelona-zones__item.is-active {
+  color: #fff;
+  transform: translateX(4px);
+}
+
+.barcelona-zones__item:focus-visible {
+  outline: 3px solid #147b55;
+  outline-offset: 2px;
+}
+
+.barcelona-zones__code {
+  margin-top: 2px;
+  color: #6b736e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.barcelona-zones__item.is-active .barcelona-zones__code {
+  color: #cfe8da;
+}
+
+.barcelona-zones__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.barcelona-zones__frame {
+  position: relative;
+  min-height: 540px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #1f2422;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 45%);
+}
+
+.barcelona-zones__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 260ms ease, transform 420ms ease;
+}
+
+.barcelona-zones__image.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.barcelona-zones__rail {
+  margin: 0;
+  padding: 4px 0;
+  color: rgb(255 255 255 / 72%);
+  font-size: 12px;
+  letter-spacing: .06em;
+  writing-mode: vertical-rl;
+}
+
+@media (max-width: 860px) {
+  .barcelona-zones {
+    padding: 60px 0;
+  }
+
+  .barcelona-zones__inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .barcelona-zones__frame {
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 520px) {
+  .barcelona-zones__stage {
+    grid-template-columns: 1fr;
+  }
+
+  .barcelona-zones__rail {
+    writing-mode: horizontal-tb;
+  }
+}
+
 .home-listing-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
