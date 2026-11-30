@@ -2387,6 +2387,7 @@ h1 {
   text-align: center;
 }
 
+.closing-cta__backdrop,
 .closing-cta__media,
 .closing-cta__scrim {
   position: absolute;
@@ -2394,10 +2395,20 @@ h1 {
   pointer-events: none;
 }
 
-.closing-cta__media {
+.closing-cta__backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
+  opacity: .38;
+  filter: blur(18px);
+  transform: scale(1.14);
+}
+
+.closing-cta__media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   object-position: center;
 }
 

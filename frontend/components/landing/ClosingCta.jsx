@@ -13,6 +13,12 @@ function ClosingCta() {
       aria-labelledby="closing-cta-title"
     >
       <img
+        className="closing-cta__backdrop"
+        src="/assets/closing-cta.jpg"
+        alt=""
+        aria-hidden="true"
+      />
+      <img
         className="closing-cta__media reveal-media"
         src="/assets/closing-cta.jpg"
         alt=""
