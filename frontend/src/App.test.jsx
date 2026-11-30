@@ -52,7 +52,7 @@ describe('initial screen', () => {
     expect(screen.queryByRole('img', { name: 'Sesión iniciada' })).not.toBeInTheDocument();
   });
 
-  it('shows the personalized home with activity and newest carousel when signed in', () => {
+  it('shows the full-screen personalized landing with activity, newest carousel, and closing CTA when signed in', () => {
     localStorage.setItem('access_token', 'test-token');
     useProperties.mockReturnValue({ properties: [], isLoading: false });
 
@@ -62,13 +62,16 @@ describe('initial screen', () => {
       level: 1,
       name: /^(Buenos días|Buenas tardes|Buenas noches), tu cuenta$/,
     })).toBeInTheDocument();
-    expect(screen.getByText('Anuncios recomendados')).toBeInTheDocument();
+    const exploreLinks = screen.getAllByRole('link', { name: /Explorar anuncios/i });
+    expect(exploreLinks).toHaveLength(3);
+    exploreLinks.forEach((link) => expect(link).toHaveAttribute('href', '/anuncios'));
     expect(screen.getByRole('heading', { name: 'Vuelve donde lo dejaste' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Novedades en Barcelona' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Donde empieza lo extraordinario' })).toBeInTheDocument();
+    expect(screen.queryByText('Anuncios recomendados')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Explora por tipo de espacio' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Cómo funciona' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Buscar por ubicación' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Buscar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Buscar por ubicación' })).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Sesión iniciada' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Crear cuenta' })).not.toBeInTheDocument();
   });
@@ -185,20 +188,20 @@ describe('initial screen', () => {
     expect(useProperties).toHaveBeenLastCalledWith(null, null, [], { sort: 'price_desc' });
   });
 
-  it('shows and applies operation and property type filters on the personalized home', () => {
+  it('applies interactive operation and property type filters in /anuncios when signed in', () => {
     localStorage.setItem('access_token', 'test-token');
-    window.history.replaceState(null, '', '/?operation_type=sale&property_types=flat');
+    window.history.replaceState(null, '', '/anuncios?operation_type=sale&property_types=flat');
     useProperties.mockReturnValue({ properties: [], isLoading: false });
 
     renderApp();
 
     expect(screen.getByRole('tab', { name: 'Compra' })).toHaveAttribute('aria-selected', 'true');
-    expect(useProperties).toHaveBeenCalledWith(null, 'sale', ['flat'], { sort: 'newest' });
+    expect(useProperties).toHaveBeenLastCalledWith(null, 'sale', ['flat'], { sort: 'newest' });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Alquiler' }));
 
     expect(screen.getByRole('tab', { name: 'Alquiler' })).toHaveAttribute('aria-selected', 'true');
     expect(new URLSearchParams(window.location.search).get('operation_type')).toBe('rent');
-    expect(useProperties).toHaveBeenCalledWith(null, 'rent', ['flat'], { sort: 'newest' });
+    expect(useProperties).toHaveBeenLastCalledWith(null, 'rent', ['flat'], { sort: 'newest' });
   });
 });

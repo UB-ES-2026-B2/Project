@@ -1365,20 +1365,6 @@ h1 {
   font-weight: 600;
 }
 
-.personal-home__content {
-  display: grid;
-  gap: 0;
-  padding-bottom: 24px;
-}
-
-.personal-home__section {
-  padding-top: 48px;
-}
-
-.personal-home__section .location-search {
-  margin-top: 0;
-}
-
 /* Sección oscura de actividad reciente */
 .recent-activity {
   padding: 84px 0;
@@ -2392,6 +2378,18 @@ h1 {
   animation: heroFadeUp 760ms cubic-bezier(.22, 1, .36, 1) 140ms both;
 }
 
+.home-page--landing .personal-hero {
+  min-height: 100svh;
+  padding: 120px 0 64px;
+}
+
+.home-page--landing .recent-activity {
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  padding: 88px 0;
+}
+
 .home-page--landing .space-showcase {
   display: flex;
   min-height: 100svh;
@@ -2466,6 +2464,12 @@ h1 {
 }
 
 @media (max-width: 860px) {
+  .home-page--landing .personal-hero {
+    min-height: auto;
+    padding: 108px 0 48px;
+  }
+
+  .home-page--landing .recent-activity,
   .home-page--landing .space-showcase,
   .home-page--landing .barcelona-zones,
   .home-page--landing .how-carousel {

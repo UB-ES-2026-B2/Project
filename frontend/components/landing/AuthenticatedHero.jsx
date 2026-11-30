@@ -26,9 +26,9 @@ function AuthenticatedHero({ displayName }) {
             Retoma tus búsquedas al instante, descubre las últimas novedades en Barcelona y accede a tus espacios guardados.
           </p>
           <div className="personal-hero__actions">
-            <a className="personal-hero__cta" href="#destacados">
-              Explorar recomendados
-              <span aria-hidden="true">↓</span>
+            <a className="personal-hero__cta" href="/anuncios">
+              Explorar anuncios
+              <span aria-hidden="true">→</span>
             </a>
             <a className="personal-hero__cta personal-hero__cta--ghost" href="/publicar">
               Publicar espacio

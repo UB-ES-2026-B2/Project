@@ -48,7 +48,7 @@ describe('AuthenticatedHero', () => {
     renderHero('Laura');
 
     expect(screen.getByRole('heading', { level: 1, name: /Laura$/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Explorar recomendados/i })).toHaveAttribute('href', '#destacados');
+    expect(screen.getByRole('link', { name: /Explorar anuncios/i })).toHaveAttribute('href', '/anuncios');
     expect(screen.getByRole('link', { name: /Publicar espacio/i })).toHaveAttribute('href', '/publicar');
     expect(screen.getByRole('link', { name: /MIS FAVORITOS/i })).toHaveTextContent('3');
     expect(screen.getByRole('link', { name: /MIS FAVORITOS/i })).toHaveAttribute('href', '/favoritos');
