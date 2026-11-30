@@ -47,7 +47,7 @@ const SPACE_TYPES = [
   },
 ];
 
-function SpaceTypeGrid() {
+function SpaceTypeGrid({ onNavigate = (path) => window.location.assign(path) }) {
   const [activeId, setActiveId] = useState(SPACE_TYPES[0].id);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSpace = SPACE_TYPES.find((item) => item.id === activeId) ?? SPACE_TYPES[0];
@@ -63,8 +63,8 @@ function SpaceTypeGrid() {
   const viewAllSpaces = () => {
     const next = new URLSearchParams(searchParams);
     next.delete(PROPERTY_TYPES_PARAM);
-    setSearchParams(next);
-    document.getElementById('destacados')?.scrollIntoView({ behavior: 'smooth' });
+    const query = next.toString();
+    onNavigate(`/anuncios${query ? `?${query}` : ''}`);
   };
 
   return (

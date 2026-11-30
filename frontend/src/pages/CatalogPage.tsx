@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import PropertyCard, { PropertyCardSkeleton, type Property } from '../../components/catalog/PropertyCard';
+import useProperties from '../../components/catalog/useProperties.js';
+import SiteFooter from '../../components/landing/SiteFooter.jsx';
+import SiteHeader from '../../components/landing/SiteHeader.jsx';
+import AuthModal from '../AuthModal.jsx';
+import NumericFilterDropdown, { readNumericFilters } from '../components/filters/NumericFilterDropdown';
+import OperationAndTypeFilter, { readCatalogFilters } from '../components/filters/OperationAndTypeFilter';
+import SortSelect, { readSort } from '../components/filters/SortSelect';
+import LocationSearchBar, { type LocationSuggestion } from '../components/search/LocationSearchBar';
+import { useAuth } from '../context/AuthContext';
+import useSearchParams from '../hooks/useSearchParams';
+
+function CatalogPage() {
+  const { isAuthenticated } = useAuth();
+  const [location, setLocation] = useState<LocationSuggestion | null>(null);
+  const [searchParams] = useSearchParams();
+  const filters = readCatalogFilters(searchParams);
+  const { properties: rawProperties, isLoading } = useProperties(
+    location?.id ?? null,
+    filters.operationType,
+    filters.propertyTypes,
+    { sort: readSort(searchParams), ...readNumericFilters(searchParams) },
+  );
+  const properties = rawProperties as Property[];
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  return (
+    <>
+      <SiteHeader />
+      <main id="inicio" className="catalog-page">
+        <section
+          id="destacados"
+          className="home-content home-section catalog-page__section"
+          aria-labelledby="featured-title"
+          aria-busy={isLoading}
+        >
+          <div className="home-section__header">
+            <div>
+              <p className="home-section__eyebrow">ENCUENTRA TU LUGAR</p>
+              <h1 id="featured-title" className="home-section__title">
+                Anuncios destacados
+              </h1>
+            </div>
+            <p className="home-section__description">
+              Espacios seleccionados para ayudarte a dar el siguiente paso.
+            </p>
+          </div>
+
+          <LocationSearchBar onLocationChange={setLocation} />
+          <div className="catalog-toolbar">
+            <OperationAndTypeFilter />
+            <NumericFilterDropdown />
+            <SortSelect />
+          </div>
+
+          {isLoading && (
+            <div className="home-listing-grid">
+              {Array.from({ length: 3 }, (_, index) => (
+                <PropertyCardSkeleton key={index} />
+              ))}
+            </div>
+          )}
+
+          {!isLoading && properties.length > 0 && (
+            <div className="home-listing-grid">
+              {properties.map((property) => (
+                <PropertyCard
+                  key={property.id}
+                  property={property}
+                  isAuthenticated={isAuthenticated}
+                  onRequireAuth={() => setIsAuthModalOpen(true)}
+                />
+              ))}
+            </div>
+          )}
+
+          {!isLoading && properties.length === 0 && location && (
+            <p className="catalog-empty" role="status">
+              No hay inmuebles disponibles en {location.name} por ahora.
+            </p>
+          )}
+
+          {!isLoading && properties.length === 0 && !location && (
+            <div className="home-empty-state">
+              <h3>Aún no hay anuncios disponibles</h3>
+              <p>Vuelve pronto para descubrir nuevos espacios.</p>
+            </div>
+          )}
+        </section>
+      </main>
+      <SiteFooter />
+      {isAuthModalOpen && <AuthModal onClose={() => setIsAuthModalOpen(false)} />}
+    </>
+  );
+}
+
+export default CatalogPage;

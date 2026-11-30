@@ -1193,6 +1193,14 @@ h1 {
   margin: 0 auto;
 }
 
+.catalog-page {
+  min-height: 70vh;
+}
+
+.catalog-page__section {
+  padding-top: 36px;
+}
+
 .personal-home {
   min-height: 100vh;
 }

@@ -4,12 +4,16 @@ import { OperationFilter, PropertyTypeFilter } from '../filters/OperationAndType
 
 type HeroSearchBarProps = {
   onLocationChange?: (location: LocationSuggestion | null) => void;
+  onNavigate?: (path: string) => void;
 };
 
 /** Barra de búsqueda principal en 4 secciones: tipo, ubicación, operación y precio/tamaño. */
-function HeroSearchBar({ onLocationChange }: HeroSearchBarProps) {
-  const scrollToResults = () => {
-    document.getElementById('destacados')?.scrollIntoView({ behavior: 'smooth' });
+function HeroSearchBar({
+  onLocationChange,
+  onNavigate = (path) => window.location.assign(path),
+}: HeroSearchBarProps) {
+  const goToResults = () => {
+    onNavigate(`/anuncios${window.location.search}`);
   };
 
   return (
@@ -20,7 +24,7 @@ function HeroSearchBar({ onLocationChange }: HeroSearchBarProps) {
         <OperationFilter variant="hero" />
         <NumericFilterDropdown variant="hero" />
       </div>
-      <button type="button" className="hero-search__submit" onClick={scrollToResults}>
+      <button type="button" className="hero-search__submit" onClick={goToResults}>
         Buscar
         <span aria-hidden="true">→</span>
       </button>

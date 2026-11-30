@@ -16,13 +16,10 @@ describe('HeroSearchBar', () => {
     expect(screen.getByRole('button', { name: 'Buscar' })).toBeInTheDocument();
   });
 
-  it('toggles operation filter and scrolls smoothly to results on submit', () => {
-    const target = document.createElement('section');
-    target.id = 'destacados';
-    target.scrollIntoView = vi.fn();
-    document.body.appendChild(target);
+  it('toggles operation filter and navigates to /anuncios with current filters on submit', () => {
+    const onNavigate = vi.fn();
 
-    render(<HeroSearchBar />);
+    render(<HeroSearchBar onNavigate={onNavigate} />);
 
     const buyTab = screen.getByRole('tab', { name: 'Compra' });
     fireEvent.click(buyTab);
@@ -32,9 +29,8 @@ describe('HeroSearchBar', () => {
     fireEvent.click(buyTab);
     expect(new URLSearchParams(window.location.search).get('operation_type')).toBeNull();
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Alquiler' }));
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-    expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
-
-    target.remove();
+    expect(onNavigate).toHaveBeenCalledWith('/anuncios?operation_type=rent');
   });
 });

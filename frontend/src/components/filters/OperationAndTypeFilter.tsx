@@ -40,6 +40,13 @@ function readPropertyTypes(searchParams: URLSearchParams): string[] {
   return PROPERTY_TYPES.map(({ value }) => value).filter((value) => selected.includes(value));
 }
 
+export function readCatalogFilters(searchParams: URLSearchParams): PropertyFilters {
+  return {
+    operationType: readOperationType(searchParams),
+    propertyTypes: readPropertyTypes(searchParams),
+  };
+}
+
 function summarizePropertyTypes(propertyTypes: string[]): string {
   if (propertyTypes.length === 0) return 'Todos los espacios';
   const labels = PROPERTY_TYPES

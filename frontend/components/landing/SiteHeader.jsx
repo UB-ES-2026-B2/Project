@@ -4,7 +4,7 @@ import UserMenu from '../../src/components/UserMenu.tsx';
 import { MenuIcon, UserIcon } from './icons.jsx';
 
 const LINKS = [
-  { href: '/#destacados', label: 'Anuncios' },
+  { href: '/anuncios', label: 'Anuncios' },
   { href: '/#tipos', label: 'Tipos de espacio' },
   { href: '/#como-funciona', label: 'Cómo funciona' },
 ];
@@ -61,7 +61,7 @@ function SiteHeader({ variant = 'default' }) {
               </span>
             )}
             {!isAuthenticated && (
-              <a className="button button--accent" href="/#destacados" onClick={closeMenu}>
+              <a className="button button--accent" href="/anuncios" onClick={closeMenu}>
                 Explorar anuncios
               </a>
             )}

@@ -34,15 +34,14 @@ describe('SpaceTypeGrid', () => {
     expect(scrollToMock).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   });
 
-  it('clears property_types when clicking Ver todos los espacios', () => {
+  it('navigates to /anuncios without property_types when clicking Ver todos los espacios', () => {
+    const onNavigate = vi.fn();
     window.history.replaceState(null, '', '/?property_types=flat&operation_type=sale');
 
-    render(<SpaceTypeGrid />);
+    render(<SpaceTypeGrid onNavigate={onNavigate} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos los espacios' }));
 
-    const params = new URLSearchParams(window.location.search);
-    expect(params.getAll('property_types')).toEqual([]);
-    expect(params.get('operation_type')).toBe('sale');
+    expect(onNavigate).toHaveBeenCalledWith('/anuncios?operation_type=sale');
   });
 });

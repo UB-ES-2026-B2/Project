@@ -138,13 +138,16 @@ test('un usuario autenticado puede publicar un inmueble', async ({
 
 // TEST 4: Visualización del catálogo de inmuebles
 test('un visitante puede ver el catálogo de inmuebles', async ({ page }) => {
+  await page.goto('/');
+
   const propertiesResponsePromise = page.waitForResponse((response) =>
     response.url().includes('/api/v1/properties') &&
     response.request().method() === 'GET'
   );
 
-  await page.goto('/');
+  await page.getByRole('button', { name: 'Buscar' }).click();
 
+  await expect(page).toHaveURL(/\/anuncios/);
   await expect(
     page.getByRole('heading', { name: /anuncios destacados/i })
   ).toBeVisible();
