@@ -1741,6 +1741,113 @@ h1 {
   }
 }
 
+/* Banner editorial de cierre antes del footer */
+.closing-cta {
+  position: relative;
+  display: grid;
+  min-height: clamp(440px, 64vh, 580px);
+  place-items: center;
+  overflow: hidden;
+  padding: 64px 16px;
+  background:
+    linear-gradient(90deg, #efe2d5 0%, #e7d6c6 62%, #ded0c2 78%, #6d4839 92%, #57362a 100%);
+  color: #fff;
+  text-align: center;
+}
+
+.closing-cta__plinth,
+.closing-cta__ribs,
+.closing-cta__portal {
+  position: absolute;
+  pointer-events: none;
+}
+
+.closing-cta__plinth {
+  bottom: 0;
+  left: 0;
+  width: clamp(180px, 28vw, 360px);
+  height: 112px;
+  border-top: 4px solid #f7f0e9;
+  border-right: 4px solid #f7f0e9;
+  background:
+    radial-gradient(circle at 20% 35%, rgb(198 182 168 / 45%) 0 8px, transparent 9px),
+    radial-gradient(circle at 65% 65%, rgb(186 168 153 / 40%) 0 11px, transparent 12px),
+    linear-gradient(180deg, #eae0d6, #d9ccc0);
+  background-size: 48px 48px, 56px 56px, 100% 100%;
+  opacity: .92;
+}
+
+.closing-cta__ribs {
+  top: 0;
+  right: 8%;
+  bottom: 0;
+  width: 64px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 45%) 0 10px,
+    rgb(198 179 162 / 35%) 10px 18px
+  );
+  opacity: .7;
+}
+
+.closing-cta__portal {
+  width: min(500px, 86vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 64% 36%, #833520 0%, #612313 55%, #3d1309 100%);
+  box-shadow:
+    inset 18px 26px 52px rgb(24 8 4 / 48%),
+    0 0 0 10px rgb(255 255 255 / 42%),
+    0 24px 60px rgb(61 24 14 / 18%);
+}
+
+.closing-cta__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+  max-width: 680px;
+}
+
+.closing-cta__title {
+  max-width: 13ch;
+  margin: 0;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-size: clamp(36px, 5.8vw, 68px);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.02;
+  text-shadow: 0 4px 28px rgb(0 0 0 / 28%);
+}
+
+.closing-cta__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 26px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #161d1a;
+  box-shadow: 0 14px 32px rgb(0 0 0 / 24%);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.closing-cta__button:hover {
+  background: #eef3ef;
+  transform: translateY(-1px);
+}
+
+.closing-cta__button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
 .site-footer {
   background: #1d2923;
   color: #c9d3cc;

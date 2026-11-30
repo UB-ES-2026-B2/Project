@@ -6,6 +6,7 @@ import SiteFooter from '../../components/landing/SiteFooter.jsx';
 import SiteHeader from '../../components/landing/SiteHeader.jsx';
 import SpaceTypeGrid from '../../components/landing/SpaceTypeGrid.jsx';
 import BarcelonaZones from '../../components/landing/BarcelonaZones.jsx';
+import ClosingCta from '../../components/landing/ClosingCta.jsx';
 import HeroSearchBar from '../components/search/HeroSearchBar.tsx';
 import LocationSearchBar from '../components/search/LocationSearchBar.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -148,6 +149,8 @@ function PublicHomePage() {
         <div className="home-content">
           <HowItWorks />
         </div>
+
+        <ClosingCta />
       </main>
       <SiteFooter />
       {isAuthModalOpen && <AuthModal onClose={() => setIsAuthModalOpen(false)} />}
@@ -222,6 +225,8 @@ function AuthenticatedHomePage() {
         <div className="home-content">
           <HowItWorks />
         </div>
+
+        <ClosingCta />
       </main>
       <SiteFooter />
     </>
