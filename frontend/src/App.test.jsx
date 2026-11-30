@@ -52,7 +52,7 @@ describe('initial screen', () => {
     expect(screen.queryByRole('img', { name: 'Sesión iniciada' })).not.toBeInTheDocument();
   });
 
-  it('shows the full-screen personalized landing with activity, newest carousel, and closing CTA when signed in', () => {
+  it('shows the full-screen personalized landing with activity and newest carousel when signed in', () => {
     localStorage.setItem('access_token', 'test-token');
     useProperties.mockReturnValue({ properties: [], isLoading: false });
 
@@ -67,7 +67,8 @@ describe('initial screen', () => {
     exploreLinks.forEach((link) => expect(link).toHaveAttribute('href', '/anuncios'));
     expect(screen.getByRole('heading', { name: 'Vuelve donde lo dejaste' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Novedades en Barcelona' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Donde empieza lo extraordinario' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Donde empieza lo extraordinario' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Favoritos' })).not.toBeInTheDocument();
     expect(screen.queryByText('Anuncios recomendados')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Explora por tipo de espacio' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Cómo funciona' })).not.toBeInTheDocument();

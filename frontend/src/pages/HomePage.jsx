@@ -82,8 +82,6 @@ function AuthenticatedHomePage() {
         <div className="home-content">
           <NewestBarcelonaCarousel isAuthenticated />
         </div>
-
-        <ClosingCta />
       </main>
       <SiteFooter />
     </>

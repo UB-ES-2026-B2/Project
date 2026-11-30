@@ -13,7 +13,6 @@ const AUTHENTICATED_LINKS = [
   { href: '/anuncios', label: 'Anuncios' },
   { href: '/#actividad', label: 'Tu actividad' },
   { href: '/#novedades', label: 'Novedades' },
-  { href: '/favoritos', label: 'Favoritos' },
 ];
 
 function SiteHeader({ variant = 'default' }) {
