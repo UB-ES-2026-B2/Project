@@ -2382,56 +2382,32 @@ h1 {
   place-items: center;
   overflow: hidden;
   padding: 64px 16px;
-  background:
-    linear-gradient(90deg, #efe2d5 0%, #e7d6c6 62%, #ded0c2 78%, #6d4839 92%, #57362a 100%);
+  background: #141916;
   color: #fff;
   text-align: center;
 }
 
-.closing-cta__plinth,
-.closing-cta__ribs,
-.closing-cta__portal {
+.closing-cta__media,
+.closing-cta__scrim {
   position: absolute;
+  inset: 0;
   pointer-events: none;
 }
 
-.closing-cta__plinth {
-  bottom: 0;
-  left: 0;
-  width: clamp(180px, 28vw, 360px);
-  height: 112px;
-  border-top: 4px solid #f7f0e9;
-  border-right: 4px solid #f7f0e9;
-  background:
-    radial-gradient(circle at 20% 35%, rgb(198 182 168 / 45%) 0 8px, transparent 9px),
-    radial-gradient(circle at 65% 65%, rgb(186 168 153 / 40%) 0 11px, transparent 12px),
-    linear-gradient(180deg, #eae0d6, #d9ccc0);
-  background-size: 48px 48px, 56px 56px, 100% 100%;
-  opacity: .92;
+.closing-cta__media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
-.closing-cta__ribs {
-  top: 0;
-  right: 8%;
-  bottom: 0;
-  width: 64px;
-  background: repeating-linear-gradient(
-    90deg,
-    rgb(255 255 255 / 45%) 0 10px,
-    rgb(198 179 162 / 35%) 10px 18px
+.closing-cta__scrim {
+  background: linear-gradient(
+    180deg,
+    rgb(12 17 15 / 38%) 0%,
+    rgb(12 17 15 / 52%) 55%,
+    rgb(12 17 15 / 68%) 100%
   );
-  opacity: .7;
-}
-
-.closing-cta__portal {
-  width: min(500px, 86vw);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 64% 36%, #833520 0%, #612313 55%, #3d1309 100%);
-  box-shadow:
-    inset 18px 26px 52px rgb(24 8 4 / 48%),
-    0 0 0 10px rgb(255 255 255 / 42%),
-    0 24px 60px rgb(61 24 14 / 18%);
 }
 
 .closing-cta__inner {
@@ -2581,8 +2557,8 @@ h1 {
     transform 860ms cubic-bezier(.22, 1, .36, 1) 140ms;
 }
 
-.closing-cta.reveal-section .closing-cta__portal.reveal-media {
-  transform: scale(.88);
+.closing-cta.reveal-section .closing-cta__media.reveal-media {
+  transform: scale(1.04);
 }
 
 .reveal-section.is-revealed .reveal-item,

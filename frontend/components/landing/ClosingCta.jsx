@@ -12,9 +12,13 @@ function ClosingCta() {
       className={`closing-cta reveal-section${isVisible ? ' is-revealed' : ''}`}
       aria-labelledby="closing-cta-title"
     >
-      <div className="closing-cta__plinth" aria-hidden="true" />
-      <div className="closing-cta__ribs" aria-hidden="true" />
-      <div className="closing-cta__portal reveal-media" aria-hidden="true" />
+      <img
+        className="closing-cta__media reveal-media"
+        src="/assets/closing-cta.jpg"
+        alt=""
+        aria-hidden="true"
+      />
+      <div className="closing-cta__scrim" aria-hidden="true" />
       <div className="closing-cta__inner reveal-item">
         <h2 id="closing-cta-title" className="closing-cta__title">
           Donde empieza lo extraordinario
