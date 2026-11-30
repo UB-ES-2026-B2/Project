@@ -1856,6 +1856,119 @@ h1 {
   outline-offset: 4px;
 }
 
+/* Diseño a pantalla completa y animaciones al deslizar en la landing */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-page--landing .home-hero {
+  min-height: 100svh;
+  padding: 120px 0 64px;
+}
+
+.home-page--landing .home-hero__search-wrap {
+  animation: heroFadeUp 760ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.home-page--landing .home-hero__bottom {
+  animation: heroFadeUp 760ms cubic-bezier(.22, 1, .36, 1) 140ms both;
+}
+
+.home-page--landing .space-showcase {
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  padding: 88px 0;
+}
+
+.home-page--landing .space-showcase__grid {
+  width: 100%;
+}
+
+.home-page--landing .space-showcase__frame {
+  min-height: clamp(480px, 64vh, 620px);
+}
+
+.home-page--landing .barcelona-zones {
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  padding: 88px 0;
+}
+
+.home-page--landing .barcelona-zones__frame {
+  min-height: clamp(540px, 72vh, 680px);
+}
+
+.home-page--landing .how-carousel {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  padding: 88px 0;
+}
+
+.home-page--landing .how-carousel__media {
+  min-height: clamp(460px, 60vh, 560px);
+}
+
+.home-page--landing .closing-cta {
+  min-height: 100svh;
+}
+
+.reveal-section .reveal-item,
+.reveal-section .reveal-media {
+  will-change: opacity, transform;
+}
+
+.reveal-section .reveal-item {
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 760ms cubic-bezier(.22, 1, .36, 1),
+    transform 760ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.reveal-section .reveal-media {
+  opacity: 0;
+  transform: translateY(30px) scale(.97);
+  transition:
+    opacity 860ms cubic-bezier(.22, 1, .36, 1) 140ms,
+    transform 860ms cubic-bezier(.22, 1, .36, 1) 140ms;
+}
+
+.closing-cta.reveal-section .closing-cta__portal.reveal-media {
+  transform: scale(.88);
+}
+
+.reveal-section.is-revealed .reveal-item,
+.reveal-section.is-revealed .reveal-media {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (max-width: 860px) {
+  .home-page--landing .space-showcase,
+  .home-page--landing .barcelona-zones,
+  .home-page--landing .how-carousel {
+    min-height: auto;
+    padding: 64px 0;
+  }
+
+  .home-page--landing .space-showcase__frame,
+  .home-page--landing .barcelona-zones__frame,
+  .home-page--landing .how-carousel__media {
+    min-height: 320px;
+  }
+}
+
 .site-footer {
   background: #1d2923;
   color: #c9d3cc;
@@ -1989,8 +2102,16 @@ h1 {
   *,
   *::before,
   *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
+  }
+
+  .reveal-section .reveal-item,
+  .reveal-section .reveal-media {
+    opacity: 1;
+    transform: none;
   }
 }
 

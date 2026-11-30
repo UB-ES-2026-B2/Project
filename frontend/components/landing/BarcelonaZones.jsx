@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useRevealOnScroll from '../../src/hooks/useRevealOnScroll.ts';
 
 const BARCELONA_ZONES = [
   {
@@ -85,12 +86,18 @@ const BARCELONA_ZONES = [
 
 function BarcelonaZones() {
   const [activeId, setActiveId] = useState(BARCELONA_ZONES[0].id);
+  const { ref, isVisible } = useRevealOnScroll();
   const activeZone = BARCELONA_ZONES.find((zone) => zone.id === activeId) ?? BARCELONA_ZONES[0];
 
   return (
-    <section id="zonas" className="barcelona-zones" aria-labelledby="zones-title">
+    <section
+      ref={ref}
+      id="zonas"
+      className={`barcelona-zones reveal-section${isVisible ? ' is-revealed' : ''}`}
+      aria-labelledby="zones-title"
+    >
       <div className="barcelona-zones__inner">
-        <div className="barcelona-zones__content">
+        <div className="barcelona-zones__content reveal-item">
           <h2 id="zones-title" className="barcelona-zones__title">
             Tu próximo capítulo empieza en Barcelona
           </h2>
@@ -116,7 +123,7 @@ function BarcelonaZones() {
           </ul>
         </div>
 
-        <div className="barcelona-zones__stage">
+        <div className="barcelona-zones__stage reveal-media">
           <div className="barcelona-zones__frame">
             {BARCELONA_ZONES.map(({ id, image, alt }) => (
               <img

@@ -28,7 +28,7 @@ function PublicHomePage() {
     <>
       <a className="skip-link" href="#tipos">Saltar al contenido</a>
       <SiteHeader variant="hero" />
-      <main id="inicio" className="home-page">
+      <main id="inicio" className="home-page home-page--landing">
         <section className="home-hero" aria-labelledby="home-hero-title">
           <div className="home-hero__media" aria-hidden="true" />
           <div className="home-hero__scrim" aria-hidden="true" />

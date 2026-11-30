@@ -1,14 +1,21 @@
+import useRevealOnScroll from '../../src/hooks/useRevealOnScroll.ts';
+
 function ClosingCta() {
+  const { ref, isVisible } = useRevealOnScroll();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <section className="closing-cta" aria-labelledby="closing-cta-title">
+    <section
+      ref={ref}
+      className={`closing-cta reveal-section${isVisible ? ' is-revealed' : ''}`}
+      aria-labelledby="closing-cta-title"
+    >
       <div className="closing-cta__plinth" aria-hidden="true" />
       <div className="closing-cta__ribs" aria-hidden="true" />
-      <div className="closing-cta__portal" aria-hidden="true" />
-      <div className="closing-cta__inner">
+      <div className="closing-cta__portal reveal-media" aria-hidden="true" />
+      <div className="closing-cta__inner reveal-item">
         <h2 id="closing-cta-title" className="closing-cta__title">
           Donde empieza lo extraordinario
         </h2>

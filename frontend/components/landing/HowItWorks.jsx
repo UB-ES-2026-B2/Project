@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useRevealOnScroll from '../../src/hooks/useRevealOnScroll.ts';
 
 const STEPS = [
   {
@@ -27,16 +28,22 @@ function formatStepNumber(value) {
 
 function HowItWorks() {
   const [stepIndex, setStepIndex] = useState(0);
+  const { ref, isVisible } = useRevealOnScroll();
   const currentStep = STEPS[stepIndex];
   const totalLabel = formatStepNumber(STEPS.length);
   const currentLabel = formatStepNumber(stepIndex + 1);
 
   return (
-    <section id="como-funciona" className="home-section how-carousel" aria-labelledby="how-title">
-      <h2 id="how-title" className="how-carousel__display">Cómo funciona</h2>
+    <section
+      ref={ref}
+      id="como-funciona"
+      className={`home-section how-carousel reveal-section${isVisible ? ' is-revealed' : ''}`}
+      aria-labelledby="how-title"
+    >
+      <h2 id="how-title" className="how-carousel__display reveal-item">Cómo funciona</h2>
 
       <div className="how-carousel__grid">
-        <div className="how-carousel__media">
+        <div className="how-carousel__media reveal-media">
           {STEPS.map(({ title, image, alt }, index) => (
             <img
               key={title}
@@ -48,7 +55,7 @@ function HowItWorks() {
           ))}
         </div>
 
-        <div className="how-carousel__body">
+        <div className="how-carousel__body reveal-item">
           <div className="how-carousel__copy">
             <p className="how-carousel__eyebrow">SENCILLO DESDE EL PRINCIPIO</p>
             <h3 className="how-carousel__step-title">{currentStep.title}</h3>

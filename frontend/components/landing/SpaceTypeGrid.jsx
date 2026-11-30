@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useRevealOnScroll from '../../src/hooks/useRevealOnScroll.ts';
 import useSearchParams from '../../src/hooks/useSearchParams.ts';
 import { PROPERTY_TYPES_PARAM } from '../../src/components/filters/OperationAndTypeFilter.tsx';
 
@@ -50,6 +51,7 @@ const SPACE_TYPES = [
 function SpaceTypeGrid({ onNavigate = (path) => window.location.assign(path) }) {
   const [activeId, setActiveId] = useState(SPACE_TYPES[0].id);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { ref, isVisible } = useRevealOnScroll();
   const activeSpace = SPACE_TYPES.find((item) => item.id === activeId) ?? SPACE_TYPES[0];
 
   const selectCategory = (typeId) => {
@@ -68,9 +70,14 @@ function SpaceTypeGrid({ onNavigate = (path) => window.location.assign(path) }) 
   };
 
   return (
-    <section id="tipos" className="home-section space-showcase" aria-labelledby="types-title">
+    <section
+      ref={ref}
+      id="tipos"
+      className={`home-section space-showcase reveal-section${isVisible ? ' is-revealed' : ''}`}
+      aria-labelledby="types-title"
+    >
       <div className="space-showcase__grid">
-        <div className="space-showcase__content">
+        <div className="space-showcase__content reveal-item">
           <div>
             <p className="home-section__eyebrow">MÁS QUE VIVIENDAS</p>
             <h2 id="types-title" className="space-showcase__title">
@@ -107,7 +114,7 @@ function SpaceTypeGrid({ onNavigate = (path) => window.location.assign(path) }) 
           </div>
         </div>
 
-        <div className="space-showcase__stage">
+        <div className="space-showcase__stage reveal-media">
           <div className="space-showcase__frame">
             {SPACE_TYPES.map(({ id, image, alt }) => (
               <img
