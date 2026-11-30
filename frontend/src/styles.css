@@ -2583,7 +2583,7 @@ h1 {
 
   .site-header__actions {
     display: flex;
-    gap: 8px;
+    gap: 14px;
     margin: 0;
     align-items: center;
   }
@@ -2637,8 +2637,10 @@ h1 {
 
 .user-menu {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
+  gap: 18px;
 }
 
 .user-menu__link {
@@ -2646,6 +2648,7 @@ h1 {
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .user-menu__link:hover {
@@ -2653,7 +2656,7 @@ h1 {
 }
 
 .user-menu__link--primary {
-  padding: 8px 14px;
+  padding: 9px 16px;
   border-radius: 999px;
   background: #147b55;
   color: #fff;
@@ -2914,8 +2917,53 @@ h1 {
 }
 
 .property-form__success {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid #b5dcc6;
+  border-radius: 10px;
+  background: #eaf5ef;
+  color: #14543b;
+  font-size: 14px;
+}
+
+.property-form__success-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.property-form__success-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: #147b55;
+  color: #fff;
+  font-weight: 800;
+}
+
+.property-form__success p {
+  margin: 2px 0 0;
+  color: #2f6951;
+  font-size: 13px;
+}
+
+.property-form__success-link {
   color: #147b55;
+  font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.property-form__success-link:hover {
+  text-decoration: underline;
 }
 
 .create-property__submit {

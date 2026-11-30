@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import SiteFooter from '../../../components/landing/SiteFooter';
 import SiteHeader from '../../../components/landing/SiteHeader';
@@ -7,6 +7,12 @@ import { apiFetch } from '../../api/client';
 import PropertyImageManager from '../../components/property/PropertyImageManager';
 import { useAuth } from '../../context/AuthContext';
 import PropertyFormPreview from './PropertyFormPreview';
+
+const REDIRECT_DELAY_MS = 1800;
+
+type CreatePropertyPageProps = {
+  onNavigate?: (path: string) => void;
+};
 
 type PropertyFormValues = {
   operation: string;
@@ -75,7 +81,9 @@ function validate(values: PropertyFormValues): PropertyFormErrors {
   return errors;
 }
 
-function CreatePropertyPage() {
+function CreatePropertyPage({
+  onNavigate = (path) => window.location.assign(path),
+}: CreatePropertyPageProps) {
   const { isAuthenticated } = useAuth();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState<Partial<Record<PropertyField, boolean>>>({});
@@ -86,6 +94,14 @@ function CreatePropertyPage() {
   const [createdId, setCreatedId] = useState<number | null>(null);
   const errors = validate(values);
   const isValid = Object.keys(errors).length === 0;
+
+  useEffect(() => {
+    if (!successMessage) return undefined;
+    const timeoutId = window.setTimeout(() => {
+      onNavigate('/');
+    }, REDIRECT_DELAY_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [successMessage, onNavigate]);
   const isPreviewable = Boolean(
     values.operation
     && values.spaceType
@@ -393,12 +409,23 @@ function CreatePropertyPage() {
               </div>
 
               {serverError && <p className="property-form__server-error" role="alert">{serverError}</p>}
-              {successMessage && <p className="property-form__success" role="status">{successMessage}</p>}
+              {successMessage && (
+                <div className="property-form__success" role="status">
+                  <div className="property-form__success-body">
+                    <span className="property-form__success-icon" aria-hidden="true">✓</span>
+                    <div>
+                      <strong>{successMessage}</strong>
+                      <p>Redirigiendo a la página de inicio…</p>
+                    </div>
+                  </div>
+                  <a className="property-form__success-link" href="/">Ir al inicio →</a>
+                </div>
+              )}
               {createdId !== null && <PropertyImageManager propertyId={createdId} />}
               <button
                 className="create-property__submit property-form__submit"
                 type="submit"
-                disabled={!isValid || isSubmitting}
+                disabled={!isValid || isSubmitting || Boolean(successMessage)}
               >
                 {isSubmitting ? 'Publicando…' : 'Publicar anuncio'}
               </button>
