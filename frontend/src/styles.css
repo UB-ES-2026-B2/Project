@@ -1655,6 +1655,10 @@ h1 {
   transform: scale(1);
 }
 
+.how-carousel__image--bottom {
+  object-position: center bottom;
+}
+
 .how-carousel__body {
   display: flex;
   flex-direction: column;

@@ -19,6 +19,7 @@ const STEPS = [
     text: 'Revisa cada ficha con sus fotos al detalle, contacta con el anunciante o publica tus propios espacios en minutos.',
     image: '/assets/how-step-3.jpg',
     alt: 'Entrada minimalista abierta a un salón luminoso y terraza en Barcelona',
+    alignBottom: true,
   },
 ];
 
@@ -44,12 +45,12 @@ function HowItWorks() {
 
       <div className="how-carousel__grid">
         <div className="how-carousel__media reveal-media">
-          {STEPS.map(({ title, image, alt }, index) => (
+          {STEPS.map(({ title, image, alt, alignBottom }, index) => (
             <img
               key={title}
               src={image}
               alt={alt}
-              className={`how-carousel__image${index === stepIndex ? ' is-visible' : ''}`}
+              className={`how-carousel__image${alignBottom ? ' how-carousel__image--bottom' : ''}${index === stepIndex ? ' is-visible' : ''}`}
               aria-hidden={index !== stepIndex}
             />
           ))}
