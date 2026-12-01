@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // Cada ejecución genera un correo diferente para evitar conflictos
-// con cuentas creadas en ejecuciones anteriores.
+// con cuentas creadas en ejecuciones anteriores
 const createTestUser = () => ({
   email: `e2e-${Date.now()}-${Math.random()
     .toString(36)
@@ -10,7 +10,7 @@ const createTestUser = () => ({
 });
 
 // Registra un usuario mediante la API para preparar los tests
-// que necesitan una cuenta existente.
+// que necesitan una cuenta existente
 async function registerUser(request, user) {
   const response = await request.post('/api/auth/register', {
     data: {
@@ -25,7 +25,7 @@ async function registerUser(request, user) {
   ).toBeTruthy();
 }
 
-// Inicia sesión a través de la interfaz.
+// Inicia sesión a través de la interfaz
 async function loginThroughUI(page, user) {
   await page.goto('/login');
 
@@ -211,7 +211,7 @@ async function publishPropertyThroughUI(page) {
   return property.id;
 }
 
-// TEST 5: Un visitante puede consultar el detalle de un inmueble.
+// TEST 5: Un visitante puede consultar el detalle de un inmueble
 test('un visitante puede ver el detalle de un inmueble', async ({
   page,
   request,
@@ -228,7 +228,6 @@ test('un visitante puede ver el detalle de un inmueble', async ({
     response.request().method() === 'GET'
   );
 
-  // La ruta correcta es /inmueble/ (singular).
   await page.goto(`/inmueble/${propertyId}`);
 
   const detailResponse = await detailResponsePromise;
@@ -248,7 +247,7 @@ test('un visitante puede ver el detalle de un inmueble', async ({
   ).toBeVisible();
 });
 
-// TEST 6: Se pueden combinar filtros de operación y tipología aleatoriamente.
+// TEST 6: Se pueden combinar filtros de operación y tipología aleatoriamente
 test('un visitante puede combinar filtros de operación y tipología', async ({
   page,
 }) => {
@@ -316,7 +315,7 @@ test('un visitante puede combinar filtros de operación y tipología', async ({
   await expect(page).not.toHaveURL(/property_types=/);
 });
 
-// TEST 7: Un usuario puede añadir y quitar inmuebles de favoritos.
+// TEST 7: Un usuario puede añadir y quitar inmuebles de favoritos
 test('un usuario puede gestionar sus inmuebles favoritos', async ({
   page,
   request,
@@ -328,7 +327,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
 
   const propertyId = await publishPropertyThroughUI(page);
 
-  // Comprobamos inicialmente que no hay favoritos.
+  // Comprobamos inicialmente que no haya favoritos
   await page.goto('/favoritos');
 
   await expect(
@@ -339,7 +338,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
     page.getByRole('heading', { name: 'Aún no tienes favoritos' })
   ).toBeVisible();
 
-  // Volvemos al catálogo.
+  // Volvemos al catálogo
   await page.goto('/');
 
   // Localizamos la tarjeta mediante el enlace del ID publicado.
@@ -353,7 +352,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
 
   await expect(propertyCard).toHaveCount(1);
 
-  // Añadimos el inmueble a favoritos.
+  // Añadimos el inmueble a favoritos
   const addResponsePromise = page.waitForResponse((response) =>
     response.url().includes(`/api/v1/favorites/${propertyId}`) &&
     response.request().method() === 'POST'
@@ -371,7 +370,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
     propertyCard.getByRole('button', { name: 'Quitar de favoritos' })
   ).toHaveAttribute('aria-pressed', 'true');
 
-  // Entramos en favoritos.
+  // Entramos en favoritos
   await page.goto('/favoritos');
 
   await expect(
@@ -394,7 +393,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
     favoriteCard.getByRole('button', { name: 'Quitar de favoritos' })
   ).toHaveAttribute('aria-pressed', 'true');
 
-  // Quitamos el inmueble de favoritos.
+  // Quitamos el inmueble de favoritos
   const deleteResponsePromise = page.waitForResponse((response) =>
     response.url().includes(`/api/v1/favorites/${propertyId}`) &&
     response.request().method() === 'DELETE'
@@ -408,7 +407,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
 
   expect(deleteResponse.status()).toBe(204);
 
-  // Comprobamos que desaparece de favoritos.
+  // Comprobamos que desaparece de favoritos
   await expect(favoriteCard).toHaveCount(0);
 
   await expect(
