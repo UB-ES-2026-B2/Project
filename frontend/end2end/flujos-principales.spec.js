@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 
 // Cada ejecución genera un correo diferente para evitar conflictos
 // con cuentas creadas en ejecuciones anteriores.
