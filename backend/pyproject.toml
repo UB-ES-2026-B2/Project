@@ -25,7 +25,7 @@ dependencies = [
   # formulario OAuth2 de POST /api/auth/login (botón Authorize de Swagger)
   "python-multipart>=0.0.34",
   # URLs prefirmadas de S3 para subir las fotos desde el navegador (US 6.2.1)
-  "boto3>=1.44.11",
+  "boto3>=1.44.12",
 ]
 
 [project.optional-dependencies]
@@ -33,7 +33,7 @@ dev = [
   "ruff>=0.17.6",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
-  "httpx>=0.28.1",
+  "httpx>=0.29.0",
 ]
 
 [tool.setuptools.packages.find]
