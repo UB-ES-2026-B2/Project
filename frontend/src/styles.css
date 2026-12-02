@@ -2532,3 +2532,89 @@ h1 {
   opacity: 0.5;
   cursor: default;
 }
+
+/* --- Contacto con el anunciante (US 2.1.2) --- */
+.lead-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.property-detail__contact .lead-form__chip {
+  padding: 6px 12px;
+  border: 1px solid #147b55;
+  border-radius: 999px;
+  background: #fff;
+  color: #147b55;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.property-detail__contact .lead-form__chip:hover,
+.property-detail__contact .lead-form__chip:focus-visible {
+  background: #e8f4ee;
+}
+
+.lead-form__field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lead-form__field.has-error input,
+.lead-form__field.has-error textarea {
+  border-color: #b42318;
+}
+
+.lead-form__error {
+  margin: 0;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.lead-form button[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lead-form button[type='submit']:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.lead-form__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: lead-form-spin 0.8s linear infinite;
+}
+
+@keyframes lead-form-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lead-form__status {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.lead-form__status--success {
+  background: #ecfdf3;
+  color: #05603a;
+}
+
+.lead-form__status--error {
+  background: #fef3f2;
+  color: #b42318;
+}
