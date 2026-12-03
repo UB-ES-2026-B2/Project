@@ -15,6 +15,7 @@ type LocationSearchBarProps = {
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
   onBlur?: () => void;
+  variant?: 'default' | 'hero';
 };
 
 type SuggestResult = {
@@ -37,6 +38,7 @@ function LocationSearchBar({
   ariaInvalid,
   ariaDescribedBy,
   onBlur,
+  variant = 'default',
 }: LocationSearchBarProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [initialLocation] = useState(() => searchParams.get(LOCATION_PARAM) ?? '');
@@ -167,8 +169,11 @@ function LocationSearchBar({
   };
 
   return (
-    <div className="location-search">
-      <label className="location-search__label" htmlFor={`${listboxId}-input`}>
+    <div className={`location-search${variant === 'hero' ? ' location-search--hero hero-search__segment hero-search__segment--location' : ''}`}>
+      <label
+        className={variant === 'hero' ? 'hero-search__eyebrow' : 'location-search__label'}
+        htmlFor={`${listboxId}-input`}
+      >
         Buscar por ubicación
       </label>
       <div className="location-search__field">

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../context/AuthContext.tsx';
 import CreatePropertyPage from './CreatePropertyPage.tsx';
 
-function renderPage(authenticated = false) {
+function renderPage(authenticated = false, props = {}) {
   if (authenticated) localStorage.setItem('access_token', 'test-token');
   return render(
     <AuthProvider>
-      <CreatePropertyPage />
+      <CreatePropertyPage {...props} />
     </AuthProvider>,
   );
 }
@@ -137,5 +137,28 @@ describe('CreatePropertyPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Fotos del anuncio' })).toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/v1/properties/55/images'));
+  });
+
+  it('shows visual confirmation and redirects to home after publishing a property', async () => {
+    const onNavigate = vi.fn();
+    renderPage(true, { onNavigate });
+    await fillValidForm();
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
+      await vi.waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Tu anuncio se ha publicado correctamente.',
+        );
+      });
+      expect(screen.getByRole('status')).toHaveTextContent('Redirigiendo a la página de inicio…');
+      expect(onNavigate).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1800);
+      expect(onNavigate).toHaveBeenCalledWith('/');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
