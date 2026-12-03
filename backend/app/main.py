@@ -6,6 +6,7 @@ from fastapi import APIRouter, FastAPI, Response
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
+from app.api.routes.advertiser_leads import router as advertiser_leads_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.favorites import router as favorites_router
 from app.api.routes.leads import router as leads_router
@@ -42,6 +43,7 @@ def health(response: Response) -> dict[str, str]:
 api.include_router(properties_router)
 api.include_router(property_images_router)
 api.include_router(leads_router)
+api.include_router(advertiser_leads_router)
 api.include_router(auth_router)
 api.include_router(favorites_router)
 api.include_router(locations_router)

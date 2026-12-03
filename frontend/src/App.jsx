@@ -6,10 +6,18 @@ import ProtectedRoute from './components/ProtectedRoute.tsx';
 import PropertyDetailPage from './pages/PropertyDetailPage.tsx';
 import HomePage from './pages/HomePage.jsx';
 import MyPropertiesPage from './pages/advertiser/MyPropertiesPage.tsx';
+import LeadsPage from './pages/advertiser/LeadsPage.tsx';
 
 function App() {
   if (window.location.pathname === '/mis-anuncios') {
     return <MyPropertiesPage />;
+  }
+  if (window.location.pathname === '/solicitudes') {
+    return (
+      <ProtectedRoute>
+        <LeadsPage />
+      </ProtectedRoute>
+    );
   }
   const propertyDetailMatch = window.location.pathname.match(/^\/inmueble\/([^/]+)\/?$/);
   if (propertyDetailMatch) {
