@@ -85,9 +85,19 @@ function MyPropertiesPage() {
       <>
         <SiteHeader />
         <main className="my-properties">
-          <h1>Mis anuncios</h1>
-          <p>Inicia sesión para gestionar tus anuncios.</p>
-          <a className="create-property__submit" href="/login">Iniciar sesión</a>
+          <section className="page-hero" aria-labelledby="my-properties-title">
+            <div className="page-hero__inner">
+              <p className="page-hero__eyebrow">ÁREA DE ANUNCIANTE</p>
+              <h1 id="my-properties-title" className="page-hero__title">Mis anuncios</h1>
+              <p className="page-hero__subtitle">Inicia sesión para gestionar tus anuncios.</p>
+            </div>
+          </section>
+          <div className="my-properties__body">
+            <div className="create-property-card create-property-card--auth">
+              <p>Accede a tu cuenta para editar, activar o retirar tus publicaciones.</p>
+              <a className="create-property__submit" href="/login">Iniciar sesión</a>
+            </div>
+          </div>
         </main>
         <SiteFooter />
       </>
@@ -98,53 +108,69 @@ function MyPropertiesPage() {
     <>
       <SiteHeader />
       <main className="my-properties">
-        <div className="my-properties__header">
-          <h1>Mis anuncios</h1>
-          <a className="create-property__submit" href="/publicar">Publicar anuncio</a>
+        <section className="page-hero" aria-labelledby="my-properties-title">
+          <div className="page-hero__inner page-hero__inner--split">
+            <div>
+              <p className="page-hero__eyebrow">ÁREA DE ANUNCIANTE</p>
+              <h1 id="my-properties-title" className="page-hero__title">Mis anuncios</h1>
+              <p className="page-hero__subtitle">
+                Activa, pausa, edita o actualiza tus espacios publicados en Barcelona.
+              </p>
+            </div>
+            <a className="page-hero__cta" href="/publicar">
+              Publicar anuncio <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </section>
+
+        <div className="my-properties__body">
+          {toast && <p className="my-properties__toast" role="status">{toast}</p>}
+          {isLoading && <p className="my-properties__loading" aria-busy="true">Cargando tus anuncios…</p>}
+          {!isLoading && loadError && (
+            <p className="catalog-empty" role="alert">No se han podido cargar tus anuncios.</p>
+          )}
+          {!isLoading && !loadError && properties.length === 0 && (
+            <div className="home-empty-state">
+              <h3>Todavía no has publicado ningún anuncio.</h3>
+              <p>Crea tu primer espacio para empezar a recibir contactos.</p>
+              <a className="create-property__submit" href="/publicar">Publicar anuncio</a>
+            </div>
+          )}
+
+          {properties.length > 0 && (
+            <ul className="my-properties__list" aria-label="Mis anuncios">
+              {properties.map((property) => (
+                <li className="my-properties__item" key={property.id}>
+                  <img src={property.image_url ?? PLACEHOLDER_IMAGE} alt="" />
+                  <div className="my-properties__info">
+                    <a href={`/inmueble/${property.id}`}><strong>{property.title}</strong></a>
+                    <span>{property.location}</span>
+                    <span className="my-properties__price">{formatPrice(property.price)} · {property.area} m²</span>
+                  </div>
+                  <span className={`status-badge ${property.is_active ? 'is-active' : 'is-inactive'}`}>
+                    {property.is_active ? 'Activo' : 'Desactivado'}
+                  </span>
+                  <div className="my-properties__actions">
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={property.is_active}
+                        aria-label={`Anuncio ${property.title} activo`}
+                        onChange={() => void toggle(property)}
+                      />
+                      <span aria-hidden="true" />
+                    </label>
+                    <button type="button" onClick={() => setEditing(property)}>Editar</button>
+                    <button type="button" className="danger" onClick={() => setDeleting(property)}>
+                      Eliminar
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-
-        {toast && <p className="my-properties__toast" role="status">{toast}</p>}
-        {isLoading && <p aria-busy="true">Cargando tus anuncios…</p>}
-        {!isLoading && loadError && (
-          <p className="catalog-empty" role="alert">No se han podido cargar tus anuncios.</p>
-        )}
-        {!isLoading && !loadError && properties.length === 0 && (
-          <p className="catalog-empty">Todavía no has publicado ningún anuncio.</p>
-        )}
-
-        {properties.length > 0 && (
-          <ul className="my-properties__list" aria-label="Mis anuncios">
-            {properties.map((property) => (
-              <li className="my-properties__item" key={property.id}>
-                <img src={property.image_url ?? PLACEHOLDER_IMAGE} alt="" />
-                <div className="my-properties__info">
-                  <a href={`/inmueble/${property.id}`}><strong>{property.title}</strong></a>
-                  <span>{property.location}</span>
-                  <span>{formatPrice(property.price)} · {property.area} m²</span>
-                </div>
-                <span className={`status-badge ${property.is_active ? 'is-active' : 'is-inactive'}`}>
-                  {property.is_active ? 'Activo' : 'Desactivado'}
-                </span>
-                <div className="my-properties__actions">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={property.is_active}
-                      aria-label={`Anuncio ${property.title} activo`}
-                      onChange={() => void toggle(property)}
-                    />
-                    <span aria-hidden="true" />
-                  </label>
-                  <button type="button" onClick={() => setEditing(property)}>Editar</button>
-                  <button type="button" className="danger" onClick={() => setDeleting(property)}>
-                    Eliminar
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </main>
       <SiteFooter />
 
