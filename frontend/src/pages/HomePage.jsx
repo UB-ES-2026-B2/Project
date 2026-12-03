@@ -6,6 +6,7 @@ import SiteFooter from '../../components/landing/SiteFooter.jsx';
 import SiteHeader from '../../components/landing/SiteHeader.jsx';
 import SpaceTypeGrid from '../../components/landing/SpaceTypeGrid.jsx';
 import LocationSearchBar from '../components/search/LocationSearchBar.tsx';
+import SaveSearchModal from '../components/search/SaveSearchModal.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import AuthModal from '../AuthModal.jsx';
 import OperationAndTypeFilter from '../components/filters/OperationAndTypeFilter.tsx';
@@ -31,6 +32,23 @@ function getPropertyFilters(searchParams) {
   };
 }
 
+function CatalogToolbarControls({ onSaveSearch }) {
+  return (
+    <div className="catalog-toolbar">
+      <OperationAndTypeFilter />
+      <NumericFilterDropdown />
+      <SortSelect />
+      <button
+        type="button"
+        className="save-search-trigger"
+        onClick={onSaveSearch}
+      >
+        Guardar búsqueda
+      </button>
+    </div>
+  );
+}
+
 function PublicHomePage() {
   const { isAuthenticated } = useAuth();
   // US 1.3.2: la ubicación elegida en el buscador filtra los anuncios (location_id).
@@ -44,6 +62,7 @@ function PublicHomePage() {
     { sort: readSort(searchParams), ...readNumericFilters(searchParams) },
   );
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalCopy, setAuthModalCopy] = useState(null);
 
   return (
     <>
@@ -89,11 +108,15 @@ function PublicHomePage() {
             </div>
 
             <LocationSearchBar onLocationChange={setLocation} />
-            <div className="catalog-toolbar">
-              <OperationAndTypeFilter />
-              <NumericFilterDropdown />
-              <SortSelect />
-            </div>
+            <CatalogToolbarControls
+              onSaveSearch={() => {
+                setAuthModalCopy({
+                  title: 'Inicia sesión para guardar búsquedas',
+                  description: 'Puedes crear una cuenta o iniciar sesión para guardar esta búsqueda y recibir avisos de novedades.',
+                });
+                setIsAuthModalOpen(true);
+              }}
+            />
 
             {isLoading && (
               <div className="home-listing-grid">
@@ -134,7 +157,16 @@ function PublicHomePage() {
         </div>
       </main>
       <SiteFooter />
-      {isAuthModalOpen && <AuthModal onClose={() => setIsAuthModalOpen(false)} />}
+      {isAuthModalOpen && (
+        <AuthModal
+          title={authModalCopy?.title}
+          description={authModalCopy?.description}
+          onClose={() => {
+            setIsAuthModalOpen(false);
+            setAuthModalCopy(null);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -152,6 +184,7 @@ function AuthenticatedHomePage() {
   );
   const recommendedProperties = properties;
   const displayName = user?.full_name || user?.email || 'tu cuenta';
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
 
   return (
     <>
@@ -183,11 +216,7 @@ function AuthenticatedHomePage() {
               </p>
             </div>
             <LocationSearchBar onLocationChange={setLocation} />
-            <div className="catalog-toolbar">
-              <OperationAndTypeFilter />
-              <NumericFilterDropdown />
-              <SortSelect />
-            </div>
+            <CatalogToolbarControls onSaveSearch={() => setIsSaveModalOpen(true)} />
             <PropertyListing
               properties={recommendedProperties}
               isLoading={isLoading}
@@ -203,6 +232,12 @@ function AuthenticatedHomePage() {
         </div>
       </main>
       <SiteFooter />
+      {isSaveModalOpen && (
+        <SaveSearchModal
+          activeLocation={location}
+          onClose={() => setIsSaveModalOpen(false)}
+        />
+      )}
     </>
   );
 }

@@ -203,4 +203,39 @@ describe('initial screen', () => {
 
     window.history.replaceState(null, '', '/');
   });
+
+  it('opens AuthModal when clicking Guardar búsqueda without a session', () => {
+    window.history.replaceState(null, '', '/');
+    renderApp();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar búsqueda' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Inicia sesión para guardar búsquedas');
+    expect(dialog.querySelector('.auth-modal__register')).toHaveAttribute('href', '/login');
+  });
+
+  it('opens SaveSearchModal when clicking Guardar búsqueda with an active session', () => {
+    localStorage.setItem('access_token', 'test-token');
+    window.history.replaceState(null, '', '/?operation_type=rent');
+    renderApp();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar búsqueda' }));
+    const dialog = screen.getByRole('dialog', { name: 'Guardar búsqueda' });
+    expect(dialog).toHaveTextContent(/Alquiler/i);
+
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('protects /busquedas-guardadas when logged out and renders the panel when logged in', () => {
+    window.history.pushState(null, '', '/busquedas-guardadas');
+    renderApp();
+    expect(screen.queryByRole('heading', { name: 'Mis búsquedas guardadas' })).not.toBeInTheDocument();
+
+    localStorage.setItem('access_token', 'test-token');
+    window.history.pushState(null, '', '/busquedas-guardadas');
+    renderApp();
+    expect(screen.getByRole('heading', { name: 'Mis búsquedas guardadas' })).toBeInTheDocument();
+
+    window.history.replaceState(null, '', '/');
+  });
 });
