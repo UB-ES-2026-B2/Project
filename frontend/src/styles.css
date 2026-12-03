@@ -2233,12 +2233,14 @@ h1 {
 }
 
 .how-carousel__display {
-  margin: 0 0 -18px;
+  position: relative;
+  z-index: 2;
+  margin: 0 0 28px;
   font-family: 'Manrope', 'DM Sans', sans-serif;
   font-size: clamp(44px, 8.5vw, 108px);
   font-weight: 800;
   letter-spacing: -.045em;
-  line-height: .94;
+  line-height: 1.08;
   color: #161d1a;
 }
 
@@ -2361,7 +2363,7 @@ h1 {
 
 @media (max-width: 860px) {
   .how-carousel__display {
-    margin-bottom: 18px;
+    margin-bottom: 20px;
   }
 
   .how-carousel__grid {
