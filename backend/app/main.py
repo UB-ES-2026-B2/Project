@@ -13,6 +13,7 @@ from app.api.routes.leads import router as leads_router
 from app.api.routes.locations import router as locations_router
 from app.api.routes.properties import router as properties_router
 from app.api.routes.property_images import router as property_images_router
+from app.api.routes.saved_searches import router as saved_searches_router
 from app.core.config import get_settings
 
 app = FastAPI(title="ES-B2 API", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -44,6 +45,7 @@ api.include_router(properties_router)
 api.include_router(property_images_router)
 api.include_router(leads_router)
 api.include_router(advertiser_leads_router)
+api.include_router(saved_searches_router)
 api.include_router(auth_router)
 api.include_router(favorites_router)
 api.include_router(locations_router)
