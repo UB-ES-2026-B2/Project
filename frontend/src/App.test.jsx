@@ -205,4 +205,15 @@ describe('initial screen', () => {
     expect(new URLSearchParams(window.location.search).get('operation_type')).toBe('rent');
     expect(useProperties).toHaveBeenLastCalledWith(null, 'rent', ['flat'], { sort: 'newest' });
   });
+
+  it('protects /busquedas-guardadas when logged out and renders SavedSearchesPage when logged in', () => {
+    window.history.pushState(null, '', '/busquedas-guardadas');
+    renderApp();
+    expect(screen.queryByRole('heading', { name: 'Mis búsquedas guardadas' })).not.toBeInTheDocument();
+
+    localStorage.setItem('access_token', 'test-token');
+    window.history.pushState(null, '', '/busquedas-guardadas');
+    renderApp();
+    expect(screen.getByRole('heading', { name: 'Mis búsquedas guardadas' })).toBeInTheDocument();
+  });
 });

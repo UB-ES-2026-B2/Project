@@ -74,4 +74,21 @@ describe('CatalogPage', () => {
     });
     expect(screen.getByRole('dialog')).toHaveTextContent('Inicia sesión para guardar favoritos');
   });
+
+  it('opens AuthModal for search saving when signed out and SaveSearchModal when signed in', () => {
+    useProperties.mockReturnValue({ properties: [], isLoading: false });
+
+    const { unmount } = renderCatalog();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar búsqueda' }));
+    const authDialog = screen.getByRole('dialog');
+    expect(authDialog).toHaveTextContent('Inicia sesión para guardar búsquedas');
+    unmount();
+
+    localStorage.setItem('access_token', 'test-token');
+    window.history.replaceState(null, '', '/anuncios?operation_type=rent');
+    renderCatalog();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar búsqueda' }));
+    const saveDialog = screen.getByRole('dialog', { name: 'Guardar búsqueda' });
+    expect(saveDialog).toHaveTextContent(/Alquiler/i);
+  });
 });
