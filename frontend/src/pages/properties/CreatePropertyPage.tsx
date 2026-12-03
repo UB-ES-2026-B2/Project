@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import SiteFooter from '../../../components/landing/SiteFooter';
 import SiteHeader from '../../../components/landing/SiteHeader';
@@ -7,6 +7,12 @@ import { apiFetch } from '../../api/client';
 import PropertyImageManager from '../../components/property/PropertyImageManager';
 import { useAuth } from '../../context/AuthContext';
 import PropertyFormPreview from './PropertyFormPreview';
+
+const REDIRECT_DELAY_MS = 1800;
+
+type CreatePropertyPageProps = {
+  onNavigate?: (path: string) => void;
+};
 
 type PropertyFormValues = {
   operation: string;
@@ -75,7 +81,9 @@ function validate(values: PropertyFormValues): PropertyFormErrors {
   return errors;
 }
 
-function CreatePropertyPage() {
+function CreatePropertyPage({
+  onNavigate = (path) => window.location.assign(path),
+}: CreatePropertyPageProps) {
   const { isAuthenticated } = useAuth();
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState<Partial<Record<PropertyField, boolean>>>({});
@@ -86,6 +94,14 @@ function CreatePropertyPage() {
   const [createdId, setCreatedId] = useState<number | null>(null);
   const errors = validate(values);
   const isValid = Object.keys(errors).length === 0;
+
+  useEffect(() => {
+    if (!successMessage) return undefined;
+    const timeoutId = window.setTimeout(() => {
+      onNavigate('/');
+    }, REDIRECT_DELAY_MS);
+    return () => window.clearTimeout(timeoutId);
+  }, [successMessage, onNavigate]);
   const isPreviewable = Boolean(
     values.operation
     && values.spaceType
@@ -186,11 +202,23 @@ function CreatePropertyPage() {
       <>
         <SiteHeader />
         <main className="create-property-page">
-          <section className="create-property-card" aria-labelledby="create-property-title">
-            <h1 id="create-property-title">Inicia sesión para publicar</h1>
-            <p>Necesitas una cuenta para crear y publicar un anuncio.</p>
-            <a className="create-property__submit" href="/login">Iniciar sesión</a>
+          <section className="page-hero" aria-labelledby="create-property-title">
+            <div className="page-hero__inner">
+              <p className="page-hero__eyebrow">PUBLICA TU INMUEBLE</p>
+              <h1 id="create-property-title" className="page-hero__title">
+                Inicia sesión para publicar
+              </h1>
+              <p className="page-hero__subtitle">
+                Necesitas una cuenta para crear y publicar un anuncio.
+              </p>
+            </div>
           </section>
+          <div className="create-property-page__body">
+            <section className="create-property-card create-property-card--auth">
+              <p>Accede a tu cuenta de Llar y publica tu espacio en Barcelona en unos minutos.</p>
+              <a className="create-property__submit" href="/login">Iniciar sesión</a>
+            </section>
+          </div>
         </main>
         <SiteFooter />
       </>
@@ -204,13 +232,18 @@ function CreatePropertyPage() {
     <>
       <SiteHeader />
       <main className="create-property-page">
-        <section className="create-property-heading" aria-labelledby="create-property-title">
-          <p className="eyebrow">PUBLICA TU INMUEBLE</p>
-          <h1 id="create-property-title">Crea tu anuncio</h1>
-          <p>Cuéntanos qué espacio ofreces y cómo pueden encontrarlo.</p>
+        <section className="page-hero" aria-labelledby="create-property-title">
+          <div className="page-hero__inner">
+            <p className="page-hero__eyebrow">PUBLICA TU INMUEBLE</p>
+            <h1 id="create-property-title" className="page-hero__title">Crea tu anuncio</h1>
+            <p className="page-hero__subtitle">
+              Cuéntanos qué espacio ofreces y cómo pueden encontrarlo.
+            </p>
+          </div>
         </section>
 
-        <div className="create-property-card">
+        <div className="create-property-page__body">
+          <div className="create-property-card">
           <div className="property-form__tabs" role="tablist" aria-label="Formulario del anuncio">
             <button
               id="property-edit-tab"
@@ -393,12 +426,23 @@ function CreatePropertyPage() {
               </div>
 
               {serverError && <p className="property-form__server-error" role="alert">{serverError}</p>}
-              {successMessage && <p className="property-form__success" role="status">{successMessage}</p>}
+              {successMessage && (
+                <div className="property-form__success" role="status">
+                  <div className="property-form__success-body">
+                    <span className="property-form__success-icon" aria-hidden="true">✓</span>
+                    <div>
+                      <strong>{successMessage}</strong>
+                      <p>Redirigiendo a la página de inicio…</p>
+                    </div>
+                  </div>
+                  <a className="property-form__success-link" href="/">Ir al inicio →</a>
+                </div>
+              )}
               {createdId !== null && <PropertyImageManager propertyId={createdId} />}
               <button
                 className="create-property__submit property-form__submit"
                 type="submit"
-                disabled={!isValid || isSubmitting}
+                disabled={!isValid || isSubmitting || Boolean(successMessage)}
               >
                 {isSubmitting ? 'Publicando…' : 'Publicar anuncio'}
               </button>
@@ -420,6 +464,7 @@ function CreatePropertyPage() {
               />
             </div>
           )}
+          </div>
         </div>
       </main>
       <SiteFooter />
