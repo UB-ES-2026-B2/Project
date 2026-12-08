@@ -3,15 +3,22 @@ import { useAuth } from '../../src/context/AuthContext.tsx';
 import UserMenu from '../../src/components/UserMenu.tsx';
 import { MenuIcon, UserIcon } from './icons.jsx';
 
-const LINKS = [
-  { href: '/#destacados', label: 'Anuncios' },
+const PUBLIC_LINKS = [
+  { href: '/anuncios', label: 'Anuncios' },
   { href: '/#tipos', label: 'Tipos de espacio' },
   { href: '/#como-funciona', label: 'Cómo funciona' },
 ];
 
-function SiteHeader() {
+const AUTHENTICATED_LINKS = [
+  { href: '/anuncios', label: 'Anuncios' },
+  { href: '/#actividad', label: 'Tu actividad' },
+  { href: '/#novedades', label: 'Novedades' },
+];
+
+function SiteHeader({ variant = 'default' }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
+  const links = isAuthenticated ? AUTHENTICATED_LINKS : PUBLIC_LINKS;
 
   useEffect(() => {
     if (!isMenuOpen) return undefined;
@@ -25,7 +32,7 @@ function SiteHeader() {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="site-header">
+    <header className={`site-header${variant === 'hero' ? ' site-header--hero' : ''}`}>
       <div className="site-header__inner">
         <a className="site-header__brand" href="/#inicio" onClick={closeMenu}>
           <span className="site-header__logo" aria-hidden="true">L</span>
@@ -46,7 +53,7 @@ function SiteHeader() {
         <div id="site-menu" className={`site-header__menu${isMenuOpen ? ' is-open' : ''}`}>
           <nav aria-label="Principal">
             <ul className="site-header__links">
-              {LINKS.map(({ href, label }) => (
+              {links.map(({ href, label }) => (
                 <li key={href}>
                   <a href={href} onClick={closeMenu}>{label}</a>
                 </li>
@@ -61,7 +68,7 @@ function SiteHeader() {
               </span>
             )}
             {!isAuthenticated && (
-              <a className="button button--accent" href="/#destacados" onClick={closeMenu}>
+              <a className="button button--accent" href="/anuncios" onClick={closeMenu}>
                 Explorar anuncios
               </a>
             )}

@@ -142,13 +142,16 @@ test('un usuario autenticado puede publicar un inmueble', async ({
 
 // TEST 4: Visualización del catálogo de inmuebles
 test('un visitante puede ver el catálogo de inmuebles', async ({ page }) => {
+  await page.goto('/');
+
   const propertiesResponsePromise = page.waitForResponse((response) =>
     response.url().includes('/api/v1/properties') &&
     response.request().method() === 'GET'
   );
 
-  await page.goto('/');
+  await page.getByRole('button', { name: 'Buscar' }).click();
 
+  await expect(page).toHaveURL(/\/anuncios/);
   await expect(
     page.getByRole('heading', { name: /anuncios destacados/i })
   ).toBeVisible();
@@ -251,7 +254,7 @@ test('un visitante puede ver el detalle de un inmueble', async ({
 test('un visitante puede combinar filtros de operación y tipología', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/anuncios');
 
   await expect(
     page.getByRole('heading', { name: /anuncios destacados/i })
@@ -339,7 +342,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
   ).toBeVisible();
 
   // Volvemos al catálogo
-  await page.goto('/');
+  await page.goto('/anuncios');
 
   // Localizamos la tarjeta mediante el enlace del ID publicado.
   const propertyLink = page.locator(`a[href="/inmueble/${propertyId}"]`);

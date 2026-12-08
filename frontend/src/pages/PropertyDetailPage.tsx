@@ -5,6 +5,7 @@ import SiteHeader from '../../components/landing/SiteHeader';
 import ImageGalleryLightbox from '../components/property/ImageGalleryLightbox';
 import LeadContactForm from '../components/property/LeadContactForm';
 import { useAuth } from '../context/AuthContext';
+import { saveRecentProperty } from '../utils/recentActivity';
 
 type PropertyDetail = {
   id: string | number;
@@ -88,7 +89,19 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
         return response.json();
       })
       .then((data) => {
-        if (!cancelled && data) setProperty(asPropertyDetail(data as Record<string, unknown>, propertyId));
+        if (!cancelled && data) {
+          const detail = asPropertyDetail(data as Record<string, unknown>, propertyId);
+          setProperty(detail);
+          saveRecentProperty({
+            id: String(detail.id),
+            title: detail.title,
+            location: detail.location,
+            price: detail.price,
+            bedrooms: detail.bedrooms,
+            area: detail.area,
+            imageUrl: detail.images[0],
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) setNotFound(true);
