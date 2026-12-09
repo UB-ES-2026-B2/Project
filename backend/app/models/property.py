@@ -1,7 +1,20 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func, true
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Double,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -12,6 +25,11 @@ class Property(Base):
     """Inmueble mostrado en el catálogo inicial."""
 
     __tablename__ = "properties"
+    __table_args__ = (
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="ck_properties_latitude"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="ck_properties_longitude"),
+        Index("idx_properties_coords", "latitude", "longitude"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int | None] = mapped_column(
@@ -23,6 +41,8 @@ class Property(Base):
     address: Mapped[str | None] = mapped_column(String(160), nullable=True)
     title: Mapped[str] = mapped_column(String(120))
     location: Mapped[str] = mapped_column(String(160))
+    latitude: Mapped[float | None] = mapped_column(Double, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Double, nullable=True)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     previous_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
     bedrooms: Mapped[int] = mapped_column(Integer)
