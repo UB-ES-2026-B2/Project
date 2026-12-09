@@ -29,7 +29,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # Parches de seguridad de Debian publicados después de la imagen base, y sin pip:
 # la app no lo usa en ejecución y sus vulnerabilidades hacían fallar Trivy.
-RUN apt-get update \
+# APT_REFRESH lo pasan CI y el despliegue con la fecha del día. Si no cambiara,
+# Docker reutilizaría esta capa de la caché con los paquetes de cuando se creó
+# (así se quedó openssl 3.5.9 y Trivy falló aunque Debian ya tenía el parche).
+ARG APT_REFRESH=manual
+RUN echo "Parches de Debian a fecha de: $APT_REFRESH" \
+    && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && python -m pip uninstall -y pip \
