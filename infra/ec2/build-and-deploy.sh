@@ -34,7 +34,9 @@ install -m 0755 "$WORK/infra/ec2/deploy.sh" "/opt/app/$ENV/deploy.sh"
 install -m 0755 "$WORK/infra/ec2/backup-db.sh" "/opt/app/$ENV/backup-db.sh"
 
 echo "==> Construyendo $IMAGE_REPO:$SHA"
-docker build --pull -t "$IMAGE_REPO:$SHA" "$WORK/backend"
+# APT_REFRESH con la fecha: la capa de parches de Debian se rehace una vez al día
+# en lugar de reutilizar la de la caché local de la EC2.
+docker build --pull --build-arg APT_REFRESH="$(date -u +%F)" -t "$IMAGE_REPO:$SHA" "$WORK/backend"
 
 SKIP_PULL=1 IMAGE_REPO="$IMAGE_REPO" "/opt/app/$ENV/deploy.sh" "$ENV" "$SHA"
 
