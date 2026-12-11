@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import PropertyCard, { PropertyCardSkeleton, type Property } from '../../components/catalog/PropertyCard';
 import useProperties from '../../components/catalog/useProperties.js';
+import PropertyMapView from '../components/map/PropertyMapView';
 import SiteFooter from '../../components/landing/SiteFooter.jsx';
 import SiteHeader from '../../components/landing/SiteHeader.jsx';
 import AuthModal from '../AuthModal.jsx';
@@ -33,67 +34,69 @@ function CatalogPage() {
   return (
     <>
       <SiteHeader />
-      <main id="inicio" className="catalog-page">
-        <section className="page-hero" aria-labelledby="featured-title">
-          <div className="page-hero__inner">
-            <p className="page-hero__eyebrow">ENCUENTRA TU LUGAR · BARCELONA</p>
-            <h1 id="featured-title" className="page-hero__title">
-              Anuncios destacados
-            </h1>
-            <p className="page-hero__subtitle">
-              Espacios seleccionados para ayudarte a dar el siguiente paso.
-            </p>
-          </div>
-        </section>
-
-        <section
-          id="destacados"
-          className="home-content home-section catalog-page__section"
-          aria-labelledby="featured-title"
-          aria-busy={isLoading}
-        >
-          <div className="catalog-controls">
+      <main id="inicio" className="catalog-page catalog-page--split">
+        <section className="catalog-filterbar" aria-label="Filtros de anuncios">
+          <div className="catalog-filterbar__search">
             <LocationSearchBar onLocationChange={setLocation} />
+          </div>
+          <div className="catalog-filterbar__filters">
             <div className="catalog-toolbar">
               <OperationAndTypeFilter />
               <NumericFilterDropdown />
               <SortSelect />
             </div>
           </div>
+        </section>
 
-          {isLoading && (
-            <div className="home-listing-grid">
-              {Array.from({ length: 3 }, (_, index) => (
-                <PropertyCardSkeleton key={index} />
-              ))}
-            </div>
-          )}
+        <section
+          id="destacados"
+          className="catalog-split-view"
+          aria-busy={isLoading}
+        >
+          <section className="catalog-results" aria-labelledby="featured-title">
+            <header className="catalog-results__header">
+              <h1 id="featured-title">Anuncios destacados</h1>
+              <p>Espacios seleccionados para ayudarte a encontrar tu lugar.</p>
+            </header>
 
-          {!isLoading && properties.length > 0 && (
-            <div className="home-listing-grid">
-              {properties.map((property) => (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                  isAuthenticated={isAuthenticated}
-                  onRequireAuth={() => setIsAuthModalOpen(true)}
-                />
-              ))}
-            </div>
-          )}
+            {isLoading && (
+              <div className="home-listing-grid">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <PropertyCardSkeleton key={index} />
+                ))}
+              </div>
+            )}
 
-          {!isLoading && properties.length === 0 && location && (
-            <p className="catalog-empty" role="status">
-              No hay inmuebles disponibles en {location.name} por ahora.
-            </p>
-          )}
+            {!isLoading && properties.length > 0 && (
+              <div className="home-listing-grid">
+                {properties.map((property) => (
+                  <PropertyCard
+                    key={property.id}
+                    property={property}
+                    isAuthenticated={isAuthenticated}
+                    onRequireAuth={() => setIsAuthModalOpen(true)}
+                  />
+                ))}
+              </div>
+            )}
 
-          {!isLoading && properties.length === 0 && !location && (
-            <div className="home-empty-state">
-              <h3>Aún no hay anuncios disponibles</h3>
-              <p>Vuelve pronto para descubrir nuevos espacios.</p>
-            </div>
-          )}
+            {!isLoading && properties.length === 0 && location && (
+              <p className="catalog-empty" role="status">
+                No hay inmuebles disponibles en {location.name} por ahora.
+              </p>
+            )}
+
+            {!isLoading && properties.length === 0 && !location && (
+              <div className="home-empty-state">
+                <h3>Aún no hay anuncios disponibles</h3>
+                <p>Vuelve pronto para descubrir nuevos espacios.</p>
+              </div>
+            )}
+          </section>
+
+          <aside className="catalog-map-pane" aria-label="Mapa de inmuebles">
+            <PropertyMapView />
+          </aside>
         </section>
       </main>
       <SiteFooter />
