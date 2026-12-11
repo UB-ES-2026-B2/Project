@@ -14,6 +14,7 @@ from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.location import Location
 from app.models.property import Property
+from app.models.property_image import PropertyImage
 from app.models.user import User
 from app.services.media import s3_storage
 
@@ -97,6 +98,20 @@ class PropertyDetailResponse(PropertyResponse):
     address: str | None
     created_at: datetime
     images: list[str]
+
+
+class PropertySummary(BaseModel):
+    """Resumen para el mapa; el id es int porque properties.id es entero, no UUID."""
+
+    id: int
+    title: str
+    price: float
+    currency: Literal["EUR"] = "EUR"
+    surface_m2: int
+    rooms: int
+    bathrooms: int
+    thumbnail_url: str | None
+    is_active: bool
 
 
 DETAIL_RESPONSES = {404: {"description": "El inmueble no existe"}}
@@ -389,4 +404,40 @@ def get_property(
         address=property_.address,
         created_at=property_.created_at,
         images=image_urls(property_),
+    )
+
+
+@router.get("/{property_id}/summary", response_model=PropertySummary, responses=DETAIL_RESPONSES)
+def get_property_summary(db: DbSession, property_id: PathPropertyId) -> PropertySummary:
+    """Resumen ligero del mapa; el id es int porque properties.id no es UUID."""
+    cover = (
+        select(PropertyImage.url)
+        .where(PropertyImage.property_id == Property.id)
+        .order_by(PropertyImage.position, PropertyImage.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    row = db.execute(
+        select(
+            Property.id,
+            Property.title,
+            Property.price,
+            Property.area,
+            Property.bedrooms,
+            Property.bathrooms,
+            func.coalesce(cover, Property.image_url),
+            Property.is_active,
+        ).where(Property.id == property_id)
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="El inmueble no existe")
+    return PropertySummary(
+        id=row[0],
+        title=row[1],
+        price=float(row[2]),
+        surface_m2=row[3],
+        rooms=row[4],
+        bathrooms=row[5],
+        thumbnail_url=row[6],
+        is_active=row[7],
     )
