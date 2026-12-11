@@ -1,4 +1,8 @@
-function AuthModal({ onClose }) {
+function AuthModal({
+  onClose,
+  title = 'Inicia sesión para guardar favoritos',
+  description = 'Puedes crear una cuenta para empezar a guardar tus inmuebles favoritos.',
+}) {
   return (
     <div className="auth-modal-backdrop" onClick={onClose}>
       <section
@@ -16,8 +20,8 @@ function AuthModal({ onClose }) {
         >
           ×
         </button>
-        <h2 id="auth-modal-title">Inicia sesión para guardar favoritos</h2>
-        <p>Puedes crear una cuenta para empezar a guardar tus inmuebles favoritos.</p>
+        <h2 id="auth-modal-title">{title}</h2>
+        <p>{description}</p>
         <a className="auth-modal__register" href="/login">Iniciar sesión</a>
         <a className="auth-modal__secondary" href="/register">Crear una cuenta</a>
         <button className="auth-modal__dismiss" type="button" onClick={onClose}>

@@ -8,6 +8,7 @@ import NumericFilterDropdown, { readNumericFilters } from '../components/filters
 import OperationAndTypeFilter, { readCatalogFilters } from '../components/filters/OperationAndTypeFilter';
 import SortSelect, { readSort } from '../components/filters/SortSelect';
 import LocationSearchBar, { type LocationSuggestion } from '../components/search/LocationSearchBar';
+import SaveSearchModal from '../components/search/SaveSearchModal';
 import { useAuth } from '../context/AuthContext';
 import useSearchParams from '../hooks/useSearchParams';
 import { saveRecentSearch } from '../utils/recentActivity';
@@ -25,6 +26,8 @@ function CatalogPage() {
   );
   const properties = rawProperties as Property[];
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalCopy, setAuthModalCopy] = useState<{ title: string; description: string } | null>(null);
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
 
   useEffect(() => {
     saveRecentSearch(searchParams);
@@ -58,6 +61,23 @@ function CatalogPage() {
               <OperationAndTypeFilter />
               <NumericFilterDropdown />
               <SortSelect />
+              <button
+                type="button"
+                className="save-search-trigger"
+                onClick={() => {
+                  if (isAuthenticated) {
+                    setIsSaveModalOpen(true);
+                  } else {
+                    setAuthModalCopy({
+                      title: 'Inicia sesión para guardar búsquedas',
+                      description: 'Puedes crear una cuenta o iniciar sesión para guardar esta búsqueda y recibir avisos de novedades.',
+                    });
+                    setIsAuthModalOpen(true);
+                  }
+                }}
+              >
+                Guardar búsqueda
+              </button>
             </div>
           </div>
 
@@ -97,7 +117,22 @@ function CatalogPage() {
         </section>
       </main>
       <SiteFooter />
-      {isAuthModalOpen && <AuthModal onClose={() => setIsAuthModalOpen(false)} />}
+      {isAuthModalOpen && (
+        <AuthModal
+          title={authModalCopy?.title}
+          description={authModalCopy?.description}
+          onClose={() => {
+            setIsAuthModalOpen(false);
+            setAuthModalCopy(null);
+          }}
+        />
+      )}
+      {isSaveModalOpen && (
+        <SaveSearchModal
+          activeLocation={location}
+          onClose={() => setIsSaveModalOpen(false)}
+        />
+      )}
     </>
   );
 }
