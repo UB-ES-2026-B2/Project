@@ -12,5 +12,5 @@
     "checkJs": false,
     "types": ["react"]
   },
-  "include": ["src/**/*.jsx", "src/**/*.tsx"]
+  "include": ["src/**/*.jsx", "src/**/*.tsx", "src/**/*.d.ts"]
 }
