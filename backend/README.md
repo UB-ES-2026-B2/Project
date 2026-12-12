@@ -162,6 +162,20 @@ sus barrios L'Eixample, Gràcia y Sants, y sus códigos postales, y enlaza con e
 inmuebles de ejemplo. Los tests de este endpoint necesitan PostgreSQL (SQLite no tiene
 `unaccent` ni `pg_trgm`) e incluyen uno que mide la latencia con 5000 ubicaciones.
 
+## Resumen de inmueble para el mapa (US 3.4.1)
+
+`GET /api/v1/properties/{property_id}/summary` devuelve `200` con un resumen ligero:
+
+```json
+{"id": 1, "title": "Ático con terraza", "price": 420000.5, "currency": "EUR", "surface_m2": 110, "rooms": 3, "bathrooms": 2, "thumbnail_url": "https://example.com/portada.jpg", "is_active": true}
+```
+
+`id` es un entero (la clave primaria actual, aunque el ejemplo de Trello usa UUID).
+`surface_m2` corresponde a `area` y `rooms` a `bedrooms`. La miniatura es la primera
+foto ordenada por `position` e `id`; si no hay fotos, se usa `image_url`, o `null` si
+tampoco existe. Un anuncio inactivo responde `200` con `is_active: false`. Un id
+inexistente devuelve `404` con `{"detail": "El inmueble no existe"}`; un id inválido
+(texto, cero, negativo o superior a 2 147 483 647) devuelve `422`.
 ## Pines del mapa (US 3.1.1)
 
 `GET /api/v1/properties/map-pins?min_lat=41.37&max_lat=41.41&min_lng=2.13&max_lng=2.18`
