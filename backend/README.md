@@ -176,3 +176,19 @@ foto ordenada por `position` e `id`; si no hay fotos, se usa `image_url`, o `nul
 tampoco existe. Un anuncio inactivo responde `200` con `is_active: false`. Un id
 inexistente devuelve `404` con `{"detail": "El inmueble no existe"}`; un id inválido
 (texto, cero, negativo o superior a 2 147 483 647) devuelve `422`.
+## Pines del mapa (US 3.1.1)
+
+`GET /api/v1/properties/map-pins?min_lat=41.37&max_lat=41.41&min_lng=2.13&max_lng=2.18`
+devuelve `200` con un `FeatureCollection` GeoJSON. Incluye hasta 500 anuncios activos
+con coordenadas dentro de los límites, bordes incluidos, ordenados por `id` ascendente.
+Cada `Feature` contiene un `Point` con coordenadas `[longitud, latitud]` y las propiedades
+`id`, `price` (número), `title` y `thumbnail_url`. La miniatura usa la primera foto
+según `position` e `id`, con `image_url` como alternativa y `null` si no hay imagen.
+
+Los cuatro límites son obligatorios. Las latitudes van de −90 a 90 y las longitudes
+de −180 a 180. Cada mínimo debe ser menor o igual que su máximo. `zoom` es un entero
+opcional entre 0 y 22 reservado para el futuro agrupamiento de pines. Los parámetros
+inválidos o los límites ausentes devuelven `422`.
+
+Al publicar o editar un anuncio se pueden enviar `latitude` y `longitude` juntas.
+En una edición, omitir ambas conserva las coordenadas y enviarlas como `null` retira el pin.
