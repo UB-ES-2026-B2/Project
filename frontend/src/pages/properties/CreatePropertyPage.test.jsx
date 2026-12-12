@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../context/AuthContext.tsx';
+import { PREVIOUS_PAGE_STORAGE_KEY } from '../../utils/previousPage.ts';
 import CreatePropertyPage from './CreatePropertyPage.tsx';
 
 function renderPage(authenticated = false, props = {}) {
@@ -51,6 +52,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('CreatePropertyPage', () => {
+  afterEach(() => {
+    sessionStorage.removeItem(PREVIOUS_PAGE_STORAGE_KEY);
+    vi.useRealTimers();
+  });
+
   it('requires an authenticated user to publish', () => {
     renderPage();
 
@@ -127,38 +133,58 @@ describe('CreatePropertyPage', () => {
         return { ok: true, status: 200, json: async () => ({ id: 1, email: 'owner@example.com' }) };
       }
       if (url === '/api/v1/properties/55/images') return { ok: true, status: 200, json: async () => [] };
+      if (url === '/api/v1/properties/55/images/upload-url') {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            image: { id: 9, url: '/media/properties/55/9.jpg', position: 0 },
+            upload_url: 'https://s3.example.com/9',
+            headers: { 'Content-Type': 'image/jpeg' },
+          }),
+        };
+      }
+      if (url === 'https://s3.example.com/9') return { ok: true, status: 200 };
       return { ok: true, status: 201, json: async () => ({ id: 55 }) };
     });
     renderPage(true);
     await fillValidForm();
-    expect(screen.queryByRole('heading', { name: 'Fotos del anuncio' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Seleccionar fotos del anuncio')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Seleccionar fotos del anuncio'), {
+      target: { files: [new File(['foto'], 'salon.jpg', { type: 'image/jpeg' })] },
+    });
+    expect(screen.getByRole('list', { name: 'Fotos seleccionadas' })).toHaveTextContent('salon.jpg');
 
     fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
 
-    expect(await screen.findByRole('heading', { name: 'Fotos del anuncio' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Elegir fotos')).toBeInTheDocument();
+    expect(await screen.findByAltText('Foto 1')).toHaveAttribute('src', '/media/properties/55/9.jpg');
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/v1/properties/55/images'));
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/properties/55/images/upload-url',
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 
-  it('shows visual confirmation and redirects to home after publishing a property', async () => {
+  it('returns to the page visited before publishing after a successful post', async () => {
+    sessionStorage.setItem(PREVIOUS_PAGE_STORAGE_KEY, '/anuncios?sort=price_desc');
     const onNavigate = vi.fn();
     renderPage(true, { onNavigate });
     await fillValidForm();
 
     vi.useFakeTimers();
-    try {
-      fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
-      await vi.waitFor(() => {
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Tu anuncio se ha publicado correctamente.',
-        );
-      });
-      expect(screen.getByRole('status')).toHaveTextContent('Redirigiendo a la página de inicio…');
-      expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
 
-      await vi.advanceTimersByTimeAsync(1800);
-      expect(onNavigate).toHaveBeenCalledWith('/');
-    } finally {
-      vi.useRealTimers();
-    }
+    await vi.waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Tu anuncio se ha publicado correctamente.');
+    });
+    expect(screen.getByRole('link', { name: 'Volver ahora →' })).toHaveAttribute(
+      'href',
+      '/anuncios?sort=price_desc',
+    );
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(onNavigate).toHaveBeenCalledWith('/anuncios?sort=price_desc');
   });
 });
