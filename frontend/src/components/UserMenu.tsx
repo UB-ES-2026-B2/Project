@@ -27,6 +27,7 @@ function UserMenu() {
         </summary>
         <div className="user-menu__dropdown">
           <a className="user-menu__dropdown-link" href="/favoritos">Mis favoritos</a>
+          <a className="user-menu__dropdown-link" href="/busquedas-guardadas">Búsquedas guardadas</a>
           <a className="user-menu__dropdown-link" href="/publicar">Publicar anuncio</a>
           <a className="user-menu__dropdown-link" href="/mis-anuncios">Mis anuncios</a>
           <a className="user-menu__dropdown-link" href="/solicitudes">Solicitudes</a>
