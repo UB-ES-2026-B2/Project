@@ -162,12 +162,18 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
+      - name: Fecha del día
+        id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: docker build (linux/arm64)
         uses: docker/build-push-action@v7
         with:
           context: backend
           platforms: linux/arm64
           push: false
+          # Fecha del día: rehace la capa de parches de Debian (ver backend/Dockerfile).
+          build-args: APT_REFRESH=${{ steps.today.outputs.date }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 

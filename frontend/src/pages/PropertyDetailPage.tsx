@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent, type SyntheticEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import FavoriteButton from '../../components/catalog/FavoriteButton';
 import type { GarageLevel, PropertyFloor, PropertyType } from '../../components/catalog/PropertyCard';
 import SiteFooter from '../../components/landing/SiteFooter';
 import SiteHeader from '../../components/landing/SiteHeader';
 import ImageGalleryLightbox from '../components/property/ImageGalleryLightbox';
+import LeadContactForm from '../components/property/LeadContactForm';
 import { useAuth } from '../context/AuthContext';
+import { saveRecentProperty } from '../utils/recentActivity';
 
 type PropertyDetail = {
   id: string | number;
@@ -95,7 +97,6 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
   const [notFound, setNotFound] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-  const [contactSent, setContactSent] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +110,19 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
         return response.json();
       })
       .then((data) => {
-        if (!cancelled && data) setProperty(asPropertyDetail(data as Record<string, unknown>, propertyId));
+        if (!cancelled && data) {
+          const detail = asPropertyDetail(data as Record<string, unknown>, propertyId);
+          setProperty(detail);
+          saveRecentProperty({
+            id: String(detail.id),
+            title: detail.title,
+            location: detail.location,
+            price: detail.price,
+            bedrooms: detail.bedrooms,
+            area: detail.area,
+            imageUrl: detail.images[0],
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) setNotFound(true);
@@ -131,11 +144,6 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
       document.body.style.overflow = originalOverflow;
     };
   }, [lightboxIndex]);
-
-  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setContactSent(true);
-  };
 
   const handleGridImageError = (
     event: SyntheticEvent<HTMLImageElement>,
@@ -264,25 +272,7 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
                 />
               </div>
 
-              <form className="property-detail__contact" onSubmit={handleContactSubmit}>
-                <h2>Contacta con el anunciante</h2>
-                <label>
-                  Nombre
-                  <input name="name" required />
-                </label>
-                <label>
-                  Email
-                  <input name="email" type="email" required />
-                </label>
-                <label>
-                  Mensaje
-                  <textarea name="message" required defaultValue="Hola, estoy interesado en este inmueble." />
-                </label>
-                <button type="submit">Enviar mensaje</button>
-                {contactSent && (
-                  <p role="status">Tu mensaje ha sido enviado.</p>
-                )}
-              </form>
+              <LeadContactForm propertyId={property.id} propertyTitle={property.title} />
             </aside>
           )}
         </div>

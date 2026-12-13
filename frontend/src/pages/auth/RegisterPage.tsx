@@ -15,6 +15,9 @@ function RegisterPage({ onNavigate = (path) => window.location.assign(path) }: R
         <h1 id="register-title">Crear cuenta</h1>
         <p className="register-card__intro">Regístrate para guardar tus inmuebles favoritos.</p>
         <RegisterForm onSuccess={() => onNavigate('/')} />
+        <p className="register-card__switch">
+          ¿Ya tienes cuenta? <a href="/login">Iniciar sesión</a>
+        </p>
       </section>
     </main>
   );

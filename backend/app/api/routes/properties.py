@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
@@ -22,7 +22,9 @@ from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.location import Location
 from app.models.property import Property
+from app.models.property_image import PropertyImage
 from app.models.user import User
+from app.services.geo import validate_bounds
 from app.services.media import s3_storage
 
 logger = logging.getLogger(__name__)
@@ -84,10 +86,24 @@ def validate_property_attributes(
         raise ValueError("Esta tipología no admite atributos específicos")
 
 
-class PropertyCreate(BaseModel):
-    """Datos necesarios para publicar un anuncio inmobiliario."""
-
+class PropertyCoordinates(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def validate_coordinate_pair(self) -> Self:
+        coordinate_fields = {"latitude", "longitude"} & self.model_fields_set
+        if len(coordinate_fields) == 1 or (self.latitude is None) != (self.longitude is None):
+            raise ValueError(
+                "Envía la latitud y la longitud juntas, con dos valores o con dos nulos"
+            )
+        return self
+
+
+class PropertyCreate(PropertyCoordinates):
+    """Datos necesarios para publicar un anuncio inmobiliario."""
 
     title: Title
     location_id: int = Field(ge=1)
@@ -160,6 +176,20 @@ class PropertyDetailResponse(PropertyResponse):
     images: list[str]
 
 
+class PropertySummary(BaseModel):
+    """Resumen para el mapa; el id es int porque properties.id es entero, no UUID."""
+
+    id: int
+    title: str
+    price: float
+    currency: Literal["EUR"] = "EUR"
+    surface_m2: int
+    rooms: int
+    bathrooms: int
+    thumbnail_url: str | None
+    is_active: bool
+
+
 DETAIL_RESPONSES = {404: {"description": "El inmueble no existe"}}
 
 
@@ -176,6 +206,33 @@ class PaginatedProperties(BaseModel):
     page: int
     limit: int
     total: int
+
+
+class MapPinProperties(BaseModel):
+    id: int
+    price: float
+    title: str
+    thumbnail_url: str | None
+
+
+class MapPinGeometry(BaseModel):
+    type: Literal["Point"] = "Point"
+    coordinates: tuple[float, float]
+
+
+class MapPinFeature(BaseModel):
+    type: Literal["Feature"] = "Feature"
+    geometry: MapPinGeometry
+    properties: MapPinProperties
+
+
+class MapPinCollection(BaseModel):
+    type: Literal["FeatureCollection"] = "FeatureCollection"
+    features: list[MapPinFeature]
+
+
+# Límite por consulta para evitar respuestas con miles de pines.
+MAX_PINS = 500
 
 
 SORT_COLUMNS = {
@@ -236,6 +293,8 @@ def create_property(payload: PropertyCreate, user: CurrentUser, db: DbSession) -
         address=payload.address,
         title=payload.title,
         location=location_text,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
         price=payload.price,
         previous_price=None,
         bedrooms=payload.bedrooms,
@@ -321,10 +380,8 @@ OWNER_RESPONSES = {
 PathPropertyId = Annotated[int, Path(ge=1, le=2_147_483_647)]
 
 
-class PropertyUpdate(BaseModel):
+class PropertyUpdate(PropertyCoordinates):
     """Campos que el anunciante puede cambiar; solo se actualizan los que llegan (US 6.3.1)."""
-
-    model_config = ConfigDict(extra="forbid")
 
     title: Title | None = None
     operation_type: OperationType | None = None
@@ -424,6 +481,9 @@ def update_property(
                 detail=str(error),
             ) from error
 
+    if "latitude" in payload.model_fields_set:
+        # La pareja explícita de null elimina el pin. Omitirla conserva las coordenadas.
+        changes.update(latitude=payload.latitude, longitude=payload.longitude)
     new_price = changes.pop("price", None)
     for field, value in changes.items():
         setattr(property_, field, value)
@@ -473,6 +533,55 @@ def delete_property(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.get("/map-pins", response_model=MapPinCollection)
+def list_map_pins(
+    db: DbSession,
+    min_lat: float,
+    max_lat: float,
+    min_lng: float,
+    max_lng: float,
+    zoom: Annotated[int | None, Query(ge=0, le=22)] = None,
+) -> MapPinCollection:
+    """Devuelve los pines de los anuncios activos dentro de los límites del mapa."""
+    validate_bounds(min_lng, min_lat, max_lng, max_lat)
+    # Se valida zoom para el cliente. El agrupamiento por nivel de zoom queda pendiente.
+    cover_url = (
+        select(PropertyImage.url)
+        .where(PropertyImage.property_id == Property.id)
+        .order_by(PropertyImage.position, PropertyImage.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    query = (
+        select(
+            Property.id,
+            Property.price,
+            Property.title,
+            Property.latitude,
+            Property.longitude,
+            func.coalesce(cover_url, Property.image_url).label("thumbnail_url"),
+        )
+        .where(
+            Property.is_active.is_(True),
+            Property.latitude.between(min_lat, max_lat),
+            Property.longitude.between(min_lng, max_lng),
+        )
+        .order_by(Property.id)
+        .limit(MAX_PINS)
+    )
+    return MapPinCollection(
+        features=[
+            MapPinFeature(
+                geometry=MapPinGeometry(coordinates=(row.longitude, row.latitude)),
+                properties=MapPinProperties(
+                    id=row.id, price=row.price, title=row.title, thumbnail_url=row.thumbnail_url
+                ),
+            )
+            for row in db.execute(query)
+        ]
+    )
+
+
 @router.get("/{property_id}", response_model=PropertyDetailResponse, responses=DETAIL_RESPONSES)
 def get_property(
     db: DbSession,
@@ -493,4 +602,40 @@ def get_property(
         address=property_.address,
         created_at=property_.created_at,
         images=image_urls(property_),
+    )
+
+
+@router.get("/{property_id}/summary", response_model=PropertySummary, responses=DETAIL_RESPONSES)
+def get_property_summary(db: DbSession, property_id: PathPropertyId) -> PropertySummary:
+    """Resumen ligero del mapa; el id es int porque properties.id no es UUID."""
+    cover = (
+        select(PropertyImage.url)
+        .where(PropertyImage.property_id == Property.id)
+        .order_by(PropertyImage.position, PropertyImage.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    row = db.execute(
+        select(
+            Property.id,
+            Property.title,
+            Property.price,
+            Property.area,
+            Property.bedrooms,
+            Property.bathrooms,
+            func.coalesce(cover, Property.image_url),
+            Property.is_active,
+        ).where(Property.id == property_id)
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="El inmueble no existe")
+    return PropertySummary(
+        id=row[0],
+        title=row[1],
+        price=float(row[2]),
+        surface_m2=row[3],
+        rooms=row[4],
+        bathrooms=row[5],
+        thumbnail_url=row[6],
+        is_active=row[7],
     )
