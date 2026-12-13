@@ -71,6 +71,35 @@ describe('PropertyDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Inmueble no encontrado' })).toBeInTheDocument();
   });
 
+  it('renders garage-specific attributes and omits residential ones', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: 44,
+        title: 'Garaje en venta',
+        location: 'Barcelona',
+        price: 25000,
+        area: 20,
+        property_type: 'garage',
+        bedrooms: null,
+        bathrooms: null,
+        parking_spaces: 2,
+        garage_level: 'basement_1',
+        images: [],
+        is_active: true,
+      }),
+    }));
+
+    renderPage('44');
+
+    const features = await screen.findByRole('list', { name: 'Características' });
+    expect(features).toHaveTextContent('2 plazas');
+    expect(features).toHaveTextContent('Sótano -1');
+    expect(features).not.toHaveTextContent('hab.');
+    expect(features).not.toHaveTextContent('baños');
+  });
+
   it('hides the sidebar and contact form for inactive properties', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
