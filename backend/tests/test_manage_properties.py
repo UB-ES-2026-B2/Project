@@ -83,6 +83,48 @@ def test_patch_updates_only_the_fields_sent(
     assert listing.description == "Antes"
 
 
+def test_patch_validates_type_changes_and_replaces_attributes(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+    owner,
+) -> None:
+    listing = make_listing(
+        db,
+        owner,
+        property_type="garage",
+        bedrooms=None,
+        bathrooms=None,
+        parking_spaces=1,
+        garage_level="street",
+    )
+    url = f"{PROPERTIES}/{listing.id}"
+
+    invalid = client.patch(url, json={"property_type": "flat"}, headers=auth(owner))
+    assert invalid.status_code == 422
+
+    response = client.patch(
+        url,
+        json={
+            "property_type": "flat",
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "floor": "2",
+        },
+        headers=auth(owner),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["property_type"], body["bedrooms"], body["bathrooms"], body["floor"]) == (
+        "flat",
+        2,
+        1,
+        "2",
+    )
+    assert body["parking_spaces"] is None
+    assert body["garage_level"] is None
+
+
 def test_price_drop_keeps_the_previous_price_and_a_rise_clears_it(
     client: TestClient,  # noqa: F811
     db: Session,  # noqa: F811

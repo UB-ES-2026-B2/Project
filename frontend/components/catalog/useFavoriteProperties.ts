@@ -10,8 +10,12 @@ type RawFavoriteProperty = {
   location: string;
   price: number;
   previous_price?: number | null;
-  bedrooms?: number;
-  bathrooms?: number;
+  property_type?: Property['propertyType'];
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  floor?: Property['floor'];
+  parking_spaces?: number | null;
+  garage_level?: Property['garageLevel'];
   area: number;
   image_url?: string | null;
   images?: string[];
@@ -29,8 +33,12 @@ export function toFavoriteProperty(raw: RawFavoriteProperty): Property {
     location: raw.location,
     price: raw.price,
     previousPrice: raw.previous_price ?? undefined,
+    propertyType: raw.property_type,
     bedrooms: raw.bedrooms,
     bathrooms: raw.bathrooms,
+    floor: raw.floor,
+    parkingSpaces: raw.parking_spaces,
+    garageLevel: raw.garage_level,
     area: raw.area,
     images: raw.images && raw.images.length > 0
       ? raw.images
