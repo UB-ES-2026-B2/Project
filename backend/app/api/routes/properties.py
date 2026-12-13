@@ -5,7 +5,15 @@ from typing import Annotated, Literal
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints, computed_field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    StringConstraints,
+    computed_field,
+    model_validator,
+)
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -40,6 +48,40 @@ CREATE_RESPONSES = {
 OperationType = Literal["sale", "rent"]
 SortOrder = Literal["newest", "price_asc", "price_desc", "area_asc", "area_desc"]
 PropertyType = Literal["flat", "house", "local", "office", "garage", "storage"]
+Floor = Literal["ground", "1", "2", "attic"]
+GarageLevel = Literal["basement_1", "street"]
+
+
+def validate_property_attributes(
+    property_type: PropertyType,
+    bedrooms: int | None,
+    bathrooms: int | None,
+    floor: Floor | None,
+    parking_spaces: int | None,
+    garage_level: GarageLevel | None,
+    require_complete: bool = True,
+) -> None:
+    if property_type in {"flat", "house"}:
+        if require_complete and (bedrooms is None or bathrooms is None):
+            raise ValueError("Pisos y casas requieren habitaciones y baños")
+        if require_complete and property_type == "flat" and floor is None:
+            raise ValueError("Los pisos requieren indicar la planta")
+        if property_type == "house" and floor is not None:
+            raise ValueError("Las casas no admiten planta")
+        if parking_spaces is not None or garage_level is not None:
+            raise ValueError("Las plazas y el nivel solo aplican a garajes")
+    elif property_type == "garage":
+        if require_complete and (parking_spaces is None or garage_level is None):
+            raise ValueError("Los garajes requieren plazas y nivel")
+        if bedrooms is not None or bathrooms is not None or floor is not None:
+            raise ValueError("Habitaciones, baños y planta no aplican a garajes")
+    elif property_type == "office":
+        if any(value is not None for value in (bedrooms, floor, parking_spaces, garage_level)):
+            raise ValueError("Solo los baños son opcionales para oficinas")
+    elif any(
+        value is not None for value in (bedrooms, bathrooms, floor, parking_spaces, garage_level)
+    ):
+        raise ValueError("Esta tipología no admite atributos específicos")
 
 
 class PropertyCreate(BaseModel):
@@ -54,10 +96,25 @@ class PropertyCreate(BaseModel):
     description: PropertyDescription
     address: Address
     price: Price
-    bedrooms: int = Field(default=0, ge=0, le=50)
-    bathrooms: int = Field(default=0, ge=0, le=50)
+    bedrooms: int | None = Field(default=None, ge=0, le=50)
+    bathrooms: int | None = Field(default=None, ge=0, le=50)
+    floor: Floor | None = None
+    parking_spaces: int | None = Field(default=None, ge=1, le=50)
+    garage_level: GarageLevel | None = None
     area: int = Field(ge=1, le=100_000)
     image_url: ImageUrl | None = None
+
+    @model_validator(mode="after")
+    def validate_attributes_for_type(self) -> "PropertyCreate":
+        validate_property_attributes(
+            self.property_type,
+            self.bedrooms,
+            self.bathrooms,
+            self.floor,
+            self.parking_spaces,
+            self.garage_level,
+        )
+        return self
 
 
 class PropertyResponse(BaseModel):
@@ -71,8 +128,12 @@ class PropertyResponse(BaseModel):
     location: str
     price: float
     previous_price: float | None
-    bedrooms: int
-    bathrooms: int
+    property_type: str | None = None
+    bedrooms: int | None
+    bathrooms: int | None
+    floor: str | None
+    parking_spaces: int | None
+    garage_level: str | None
     area: int
     image_url: str | None
     is_active: bool = True
@@ -179,6 +240,9 @@ def create_property(payload: PropertyCreate, user: CurrentUser, db: DbSession) -
         previous_price=None,
         bedrooms=payload.bedrooms,
         bathrooms=payload.bathrooms,
+        floor=payload.floor,
+        parking_spaces=payload.parking_spaces,
+        garage_level=payload.garage_level,
         area=payload.area,
         image_url=str(payload.image_url) if payload.image_url is not None else None,
         neighborhood_id=neighborhood_id,
@@ -270,6 +334,9 @@ class PropertyUpdate(BaseModel):
     price: Price | None = None
     bedrooms: int | None = Field(default=None, ge=0, le=50)
     bathrooms: int | None = Field(default=None, ge=0, le=50)
+    floor: Floor | None = None
+    parking_spaces: int | None = Field(default=None, ge=1, le=50)
+    garage_level: GarageLevel | None = None
     area: int | None = Field(default=None, ge=1, le=100_000)
 
 
@@ -320,6 +387,43 @@ def update_property(
 ) -> Property:
     property_ = owned_property(db, property_id, user)
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    attribute_fields = (
+        "bedrooms",
+        "bathrooms",
+        "floor",
+        "parking_spaces",
+        "garage_level",
+    )
+    for field in attribute_fields:
+        if field in payload.model_fields_set and getattr(payload, field) is None:
+            changes[field] = None
+
+    updated_type = changes.get("property_type", property_.property_type)
+    attributes_changed = any(field in payload.model_fields_set for field in attribute_fields)
+    should_validate_attributes = "property_type" in payload.model_fields_set or attributes_changed
+    if updated_type is not None and should_validate_attributes:
+        changing_type = updated_type != property_.property_type
+        if changing_type:
+            provided_attributes = {
+                field: changes[field] for field in attribute_fields if field in changes
+            }
+            changes.update(dict.fromkeys(attribute_fields))
+            changes.update(provided_attributes)
+        attributes = {
+            field: changes.get(field, getattr(property_, field)) for field in attribute_fields
+        }
+        try:
+            validate_property_attributes(
+                updated_type,
+                **attributes,
+                require_complete=changing_type,
+            )
+        except ValueError as error:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(error),
+            ) from error
+
     new_price = changes.pop("price", None)
     for field, value in changes.items():
         setattr(property_, field, value)
@@ -379,7 +483,7 @@ def get_property(
     if property_ is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="El inmueble no existe")
     base = PropertyResponse.model_validate(property_).model_dump(
-        exclude={"price_per_m2", "has_price_drop"}
+        exclude={"price_per_m2", "has_price_drop", "property_type"}
     )
     return PropertyDetailResponse(
         **base,

@@ -37,6 +37,27 @@ describe('PropertyCard', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('shows garage attributes instead of residential attributes', () => {
+    renderWithQueryClient(
+      <PropertyCard
+        property={{
+          ...property,
+          propertyType: 'garage',
+          bedrooms: null,
+          bathrooms: null,
+          parkingSpaces: 2,
+          garageLevel: 'basement_1',
+        }}
+      />,
+    );
+
+    const features = screen.getByRole('list', { name: 'Características' });
+    expect(features).toHaveTextContent('2 plazas');
+    expect(features).toHaveTextContent('Sótano -1');
+    expect(features).not.toHaveTextContent('hab.');
+    expect(features).not.toHaveTextContent('baños');
+  });
+
   it('changes images with a horizontal touch swipe', () => {
     renderWithQueryClient(<PropertyCard property={property} />);
     const gallery = screen.getByAltText('Piso de prueba - imagen 1').parentElement;

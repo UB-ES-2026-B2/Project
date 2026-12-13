@@ -8,8 +8,12 @@ const property = {
   location: 'Sant Cugat',
   price: 500000,
   previous_price: null,
+  property_type: 'house',
   bedrooms: 4,
   bathrooms: 2,
+  floor: null,
+  parking_spaces: null,
+  garage_level: null,
   area: 200,
   image_url: null,
   is_active: true,
@@ -42,6 +46,27 @@ describe('EditPropertyModal', () => {
 
     expect(screen.getByText('Introduce una superficie entera mayor que cero.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+  });
+
+  it('does not show room fields for a garage with null residential attributes', () => {
+    render(
+      <EditPropertyModal
+        property={{
+          ...property,
+          property_type: 'garage',
+          bedrooms: null,
+          bathrooms: null,
+          parking_spaces: 2,
+          garage_level: 'street',
+        }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Habitaciones')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Baños')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled();
   });
 
   it('shows an error when saving fails and closes with Escape', async () => {

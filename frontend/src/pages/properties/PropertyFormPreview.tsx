@@ -1,23 +1,39 @@
-import PropertyCard from '../../../components/catalog/PropertyCard';
+import PropertyCard, {
+  type GarageLevel,
+  type PropertyFloor,
+  type PropertyType,
+} from '../../../components/catalog/PropertyCard';
 
 type PropertyFormPreviewProps = {
   isPreviewable: boolean;
   operationLabel: string;
   spaceTypeLabel: string;
+  propertyType?: PropertyType;
   price: number;
   surface: number;
   address: string;
   description: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  floor?: PropertyFloor;
+  parkingSpaces?: number;
+  garageLevel?: GarageLevel;
 };
 
 function PropertyFormPreview({
   isPreviewable,
   operationLabel,
   spaceTypeLabel,
+  propertyType,
   price,
   surface,
   address,
   description,
+  bedrooms,
+  bathrooms,
+  floor,
+  parkingSpaces,
+  garageLevel,
 }: PropertyFormPreviewProps) {
   if (!isPreviewable) {
     return (
@@ -36,6 +52,12 @@ function PropertyFormPreview({
           title: `${spaceTypeLabel} en ${operationLabel.toLowerCase()}`,
           location: address,
           price,
+          propertyType,
+          bedrooms,
+          bathrooms,
+          floor,
+          parkingSpaces,
+          garageLevel,
           area: surface,
           images: [],
         }}

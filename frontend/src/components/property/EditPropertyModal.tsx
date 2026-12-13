@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { apiFetch } from '../../api/client';
+import type { PropertyType } from '../../../components/catalog/PropertyCard';
 import PropertyImageManager from './PropertyImageManager';
 
 /** Anuncio tal y como lo devuelve `GET /api/v1/properties/mine`. */
@@ -9,8 +10,12 @@ export type OwnProperty = {
   location: string;
   price: number;
   previous_price: number | null;
-  bedrooms: number;
-  bathrooms: number;
+  property_type: PropertyType | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  floor: string | null;
+  parking_spaces: number | null;
+  garage_level: string | null;
   area: number;
   image_url: string | null;
   is_active: boolean;
@@ -24,7 +29,10 @@ type EditPropertyModalProps = {
 
 type FormValues = { title: string; price: string; area: string; bedrooms: string; bathrooms: string };
 
-export function validateEdit(values: FormValues): Partial<Record<keyof FormValues, string>> {
+export function validateEdit(
+  values: FormValues,
+  propertyType: PropertyType | null = 'house',
+): Partial<Record<keyof FormValues, string>> {
   const errors: Partial<Record<keyof FormValues, string>> = {};
   const title = values.title.trim();
   if (title.length < 5 || title.length > 120) errors.title = 'El título debe tener entre 5 y 120 caracteres.';
@@ -32,7 +40,14 @@ export function validateEdit(values: FormValues): Partial<Record<keyof FormValue
   if (!values.price.trim() || !Number.isFinite(price) || price <= 0) errors.price = 'Introduce un precio mayor que cero.';
   const area = Number(values.area);
   if (!Number.isInteger(area) || area <= 0) errors.area = 'Introduce una superficie entera mayor que cero.';
-  for (const field of ['bedrooms', 'bathrooms'] as const) {
+  const isResidential = !propertyType || propertyType === 'flat' || propertyType === 'house';
+  const fieldsToValidate = isResidential
+    ? ['bedrooms', 'bathrooms'] as const
+    : propertyType === 'office'
+      ? ['bathrooms'] as const
+      : [];
+  for (const field of fieldsToValidate) {
+    if (field === 'bathrooms' && propertyType === 'office' && !values.bathrooms.trim()) continue;
     const value = Number(values[field]);
     if (!Number.isInteger(value) || value < 0 || value > 50) errors[field] = 'Introduce un número entre 0 y 50.';
   }
@@ -46,12 +61,12 @@ function EditPropertyModal({ property, onClose, onSaved }: EditPropertyModalProp
     title: property.title,
     price: String(property.price),
     area: String(property.area),
-    bedrooms: String(property.bedrooms),
-    bathrooms: String(property.bathrooms),
+    bedrooms: property.bedrooms === null ? '' : String(property.bedrooms),
+    bathrooms: property.bathrooms === null ? '' : String(property.bathrooms),
   });
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
-  const errors = validateEdit(values);
+  const errors = validateEdit(values, property.property_type);
   const isValid = Object.keys(errors).length === 0;
 
   useEffect(() => {
@@ -91,8 +106,14 @@ function EditPropertyModal({ property, onClose, onSaved }: EditPropertyModalProp
           title: values.title.trim(),
           price: Number(values.price),
           area: Number(values.area),
-          bedrooms: Number(values.bedrooms),
-          bathrooms: Number(values.bathrooms),
+          ...(!property.property_type || property.property_type === 'flat' || property.property_type === 'house'
+            ? {
+              bedrooms: Number(values.bedrooms),
+              bathrooms: Number(values.bathrooms),
+            }
+            : property.property_type === 'office' && values.bathrooms.trim()
+              ? { bathrooms: Number(values.bathrooms) }
+              : {}),
         }),
       });
       if (!response.ok) throw new Error();
@@ -120,8 +141,13 @@ function EditPropertyModal({ property, onClose, onSaved }: EditPropertyModalProp
           {field('title', 'Título', 'text')}
           {field('price', 'Precio (€)')}
           {field('area', 'Superficie (m²)')}
-          {field('bedrooms', 'Habitaciones')}
-          {field('bathrooms', 'Baños')}
+          {(!property.property_type || property.property_type === 'flat' || property.property_type === 'house') && (
+            <>
+              {field('bedrooms', 'Habitaciones')}
+              {field('bathrooms', 'Baños')}
+            </>
+          )}
+          {property.property_type === 'office' && field('bathrooms', 'Baños (opcional)')}
           {error && <p className="property-form__server-error" role="alert">{error}</p>}
           <div className="modal__actions">
             <button type="button" className="modal__secondary" onClick={onClose}>Cancelar</button>
