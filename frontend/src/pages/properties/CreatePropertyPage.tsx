@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import SiteFooter from '../../../components/landing/SiteFooter';
 import SiteHeader from '../../../components/landing/SiteHeader';
+import type { GarageLevel, PropertyFloor, PropertyType } from '../../../components/catalog/PropertyCard';
 import LocationSearchBar, { type LocationSuggestion } from '../../components/search/LocationSearchBar';
 import { apiFetch } from '../../api/client';
 import PropertyImageManager, {
@@ -25,6 +26,11 @@ type PropertyFormValues = {
   spaceType: string;
   price: string;
   surface: string;
+  bedrooms: string;
+  bathrooms: string;
+  floor: string;
+  parkingSpaces: string;
+  garageLevel: string;
   address: string;
   locationId: string;
   description: string;
@@ -38,7 +44,7 @@ const OPERATIONS = [
   { value: 'alquiler', apiValue: 'rent', label: 'Alquiler' },
 ];
 
-const SPACE_TYPES = [
+const SPACE_TYPES: { value: string; apiValue: PropertyType; label: string }[] = [
   { value: 'piso', apiValue: 'flat', label: 'Piso' },
   { value: 'casa', apiValue: 'house', label: 'Casa' },
   { value: 'local', apiValue: 'local', label: 'Local' },
@@ -52,10 +58,32 @@ const INITIAL_VALUES: PropertyFormValues = {
   spaceType: '',
   price: '',
   surface: '',
+  bedrooms: '',
+  bathrooms: '',
+  floor: '',
+  parkingSpaces: '',
+  garageLevel: '',
   address: '',
   locationId: '',
   description: '',
 };
+
+const FLOORS: { value: PropertyFloor; label: string }[] = [
+  { value: 'ground', label: 'Bajo' },
+  { value: '1', label: 'Planta 1' },
+  { value: '2', label: 'Planta 2' },
+  { value: 'attic', label: 'Ático' },
+];
+
+const GARAGE_LEVELS: { value: GarageLevel; label: string }[] = [
+  { value: 'basement_1', label: 'Sótano -1' },
+  { value: 'street', label: 'A pie de calle' },
+];
+
+function isValidCount(value: string, minimum: number, maximum = 50): boolean {
+  const count = Number(value);
+  return value.trim() !== '' && Number.isInteger(count) && count >= minimum && count <= maximum;
+}
 
 function validate(values: PropertyFormValues): PropertyFormErrors {
   const errors: PropertyFormErrors = {};
@@ -83,6 +111,31 @@ function validate(values: PropertyFormValues): PropertyFormErrors {
     errors.address = 'Introduce una dirección de entre 5 y 160 caracteres.';
   }
   if (!values.description.trim()) errors.description = 'Introduce una descripción.';
+
+  if (values.spaceType === 'piso' || values.spaceType === 'casa') {
+    if (!isValidCount(values.bedrooms, 0)) {
+      errors.bedrooms = 'Introduce entre 0 y 50 habitaciones.';
+    }
+    if (!isValidCount(values.bathrooms, 0)) {
+      errors.bathrooms = 'Introduce entre 0 y 50 baños.';
+    }
+  } else if (values.spaceType === 'oficina' && values.bathrooms.trim()) {
+    if (!isValidCount(values.bathrooms, 0)) {
+      errors.bathrooms = 'Introduce entre 0 y 50 baños.';
+    }
+  }
+
+  if (values.spaceType === 'piso' && !FLOORS.some(({ value }) => value === values.floor)) {
+    errors.floor = 'Selecciona la planta del piso.';
+  }
+  if (values.spaceType === 'garaje') {
+    if (!isValidCount(values.parkingSpaces, 1)) {
+      errors.parkingSpaces = 'Introduce entre 1 y 50 plazas.';
+    }
+    if (!GARAGE_LEVELS.some(({ value }) => value === values.garageLevel)) {
+      errors.garageLevel = 'Selecciona el nivel del garaje.';
+    }
+  }
 
   return errors;
 }
@@ -123,7 +176,17 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
     && Number(values.surface) > 0
     && Number.isInteger(Number(values.locationId))
     && Number(values.locationId) > 0
-    && values.address.trim(),
+    && values.address.trim()
+    && (
+      ['piso', 'casa'].includes(values.spaceType)
+        ? !errors.bedrooms && !errors.bathrooms
+          && (values.spaceType !== 'piso' || !errors.floor)
+        : values.spaceType === 'garaje'
+          ? !errors.parkingSpaces && !errors.garageLevel
+          : values.spaceType === 'oficina'
+            ? !errors.bathrooms
+            : Boolean(values.spaceType)
+    ),
   );
 
   const updateField = (field: PropertyField, value: string) => {
@@ -162,6 +225,29 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
     setInitialPhotoUploadSuccess(success);
   }, []);
 
+  const handleSpaceTypeChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    setValues((current) => ({
+      ...current,
+      spaceType: event.target.value,
+      bedrooms: '',
+      bathrooms: '',
+      floor: '',
+      parkingSpaces: '',
+      garageLevel: '',
+    }));
+    setTouched((current) => ({
+      ...current,
+      bedrooms: false,
+      bathrooms: false,
+      floor: false,
+      parkingSpaces: false,
+      garageLevel: false,
+      spaceType: true,
+    }));
+    setServerError('');
+    setSuccessMessage('');
+  };
+
   const handleLocationChange = (location: LocationSuggestion | null) => {
     setValues((current) => ({
       ...current,
@@ -184,6 +270,20 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
     }
     if (!isValid) return;
 
+    const typeAttributes: Record<string, number | string> = {};
+    if (values.spaceType === 'piso' || values.spaceType === 'casa') {
+      typeAttributes.bedrooms = Number(values.bedrooms);
+      typeAttributes.bathrooms = Number(values.bathrooms);
+    }
+    if (values.spaceType === 'piso') typeAttributes.floor = values.floor;
+    if (values.spaceType === 'garaje') {
+      typeAttributes.parking_spaces = Number(values.parkingSpaces);
+      typeAttributes.garage_level = values.garageLevel;
+    }
+    if (values.spaceType === 'oficina' && values.bathrooms.trim()) {
+      typeAttributes.bathrooms = Number(values.bathrooms);
+    }
+
     setIsSubmitting(true);
     setServerError('');
     setSuccessMessage('');
@@ -199,8 +299,7 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
           description: values.description.trim(),
           address: values.address.trim(),
           price: Number(values.price),
-          bedrooms: 0,
-          bathrooms: 0,
+          ...typeAttributes,
           area: Number(values.surface),
           image_url: null,
         }),
@@ -344,7 +443,7 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
                   aria-required="true"
                   aria-invalid={Boolean(visibleError('spaceType'))}
                   aria-describedby={visibleError('spaceType') ? 'property-space-type-error' : undefined}
-                  onChange={handleChange('spaceType')}
+                  onChange={handleSpaceTypeChange}
                   onBlur={() => setTouched((current) => ({ ...current, spaceType: true }))}
                 >
                   <option value="">Selecciona un tipo de espacio</option>
@@ -402,6 +501,155 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
                   </p>
                 )}
               </div>
+
+              {(values.spaceType === 'piso' || values.spaceType === 'casa') && (
+                <>
+                  <div className="property-form__field">
+                    <label htmlFor="property-bedrooms">Habitaciones</label>
+                    <input
+                      id="property-bedrooms"
+                      name="bedrooms"
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="1"
+                      value={values.bedrooms}
+                      aria-required="true"
+                      aria-invalid={Boolean(visibleError('bedrooms'))}
+                      aria-describedby={visibleError('bedrooms') ? 'property-bedrooms-error' : undefined}
+                      onChange={handleChange('bedrooms')}
+                      onBlur={() => setTouched((current) => ({ ...current, bedrooms: true }))}
+                    />
+                    {visibleError('bedrooms') && (
+                      <p id="property-bedrooms-error" className="property-form__error">
+                        {visibleError('bedrooms')}
+                      </p>
+                    )}
+                  </div>
+                  <div className="property-form__field">
+                    <label htmlFor="property-bathrooms">Baños</label>
+                    <input
+                      id="property-bathrooms"
+                      name="bathrooms"
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="1"
+                      value={values.bathrooms}
+                      aria-required="true"
+                      aria-invalid={Boolean(visibleError('bathrooms'))}
+                      aria-describedby={visibleError('bathrooms') ? 'property-bathrooms-error' : undefined}
+                      onChange={handleChange('bathrooms')}
+                      onBlur={() => setTouched((current) => ({ ...current, bathrooms: true }))}
+                    />
+                    {visibleError('bathrooms') && (
+                      <p id="property-bathrooms-error" className="property-form__error">
+                        {visibleError('bathrooms')}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {values.spaceType === 'piso' && (
+                <div className="property-form__field">
+                  <label htmlFor="property-floor">Planta</label>
+                  <select
+                    id="property-floor"
+                    name="floor"
+                    value={values.floor}
+                    aria-required="true"
+                    aria-invalid={Boolean(visibleError('floor'))}
+                    aria-describedby={visibleError('floor') ? 'property-floor-error' : undefined}
+                    onChange={handleChange('floor')}
+                    onBlur={() => setTouched((current) => ({ ...current, floor: true }))}
+                  >
+                    <option value="">Selecciona la planta</option>
+                    {FLOORS.map(({ value, label }) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                  {visibleError('floor') && (
+                    <p id="property-floor-error" className="property-form__error">
+                      {visibleError('floor')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {values.spaceType === 'garaje' && (
+                <>
+                  <div className="property-form__field">
+                    <label htmlFor="property-parking-spaces">Plazas</label>
+                    <input
+                      id="property-parking-spaces"
+                      name="parkingSpaces"
+                      type="number"
+                      min="1"
+                      max="50"
+                      step="1"
+                      value={values.parkingSpaces}
+                      aria-required="true"
+                      aria-invalid={Boolean(visibleError('parkingSpaces'))}
+                      aria-describedby={visibleError('parkingSpaces') ? 'property-parking-spaces-error' : undefined}
+                      onChange={handleChange('parkingSpaces')}
+                      onBlur={() => setTouched((current) => ({ ...current, parkingSpaces: true }))}
+                    />
+                    {visibleError('parkingSpaces') && (
+                      <p id="property-parking-spaces-error" className="property-form__error">
+                        {visibleError('parkingSpaces')}
+                      </p>
+                    )}
+                  </div>
+                  <div className="property-form__field">
+                    <label htmlFor="property-garage-level">Nivel</label>
+                    <select
+                      id="property-garage-level"
+                      name="garageLevel"
+                      value={values.garageLevel}
+                      aria-required="true"
+                      aria-invalid={Boolean(visibleError('garageLevel'))}
+                      aria-describedby={visibleError('garageLevel') ? 'property-garage-level-error' : undefined}
+                      onChange={handleChange('garageLevel')}
+                      onBlur={() => setTouched((current) => ({ ...current, garageLevel: true }))}
+                    >
+                      <option value="">Selecciona el nivel</option>
+                      {GARAGE_LEVELS.map(({ value, label }) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                    {visibleError('garageLevel') && (
+                      <p id="property-garage-level-error" className="property-form__error">
+                        {visibleError('garageLevel')}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {values.spaceType === 'oficina' && (
+                <div className="property-form__field">
+                  <label htmlFor="property-bathrooms">Baños (opcional)</label>
+                  <input
+                    id="property-bathrooms"
+                    name="bathrooms"
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="1"
+                    value={values.bathrooms}
+                    aria-invalid={Boolean(visibleError('bathrooms'))}
+                    aria-describedby={visibleError('bathrooms') ? 'property-bathrooms-error' : undefined}
+                    onChange={handleChange('bathrooms')}
+                    onBlur={() => setTouched((current) => ({ ...current, bathrooms: true }))}
+                  />
+                  {visibleError('bathrooms') && (
+                    <p id="property-bathrooms-error" className="property-form__error">
+                      {visibleError('bathrooms')}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="property-form__field property-form__field--full">
                 <LocationSearchBar
@@ -550,10 +798,16 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
                 isPreviewable={isPreviewable}
                 operationLabel={selectedOperation?.label ?? ''}
                 spaceTypeLabel={selectedSpaceType?.label ?? 'Inmueble'}
+                propertyType={selectedSpaceType?.apiValue}
                 price={Number(values.price)}
                 surface={Number(values.surface)}
                 address={values.address.trim()}
                 description={values.description}
+                bedrooms={values.bedrooms ? Number(values.bedrooms) : undefined}
+                bathrooms={values.bathrooms ? Number(values.bathrooms) : undefined}
+                floor={FLOORS.find(({ value }) => value === values.floor)?.value}
+                parkingSpaces={values.parkingSpaces ? Number(values.parkingSpaces) : undefined}
+                garageLevel={GARAGE_LEVELS.find(({ value }) => value === values.garageLevel)?.value}
               />
             </div>
           )}

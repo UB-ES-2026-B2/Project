@@ -47,6 +47,9 @@ def valid_payload(location_id: int) -> dict:
         "description": "Un piso luminoso de prueba.",
         "address": "Carrer de prova 10",
         "price": "275000.50",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "floor": "2",
         "area": 90,
         "image_url": "https://example.com/property.jpg",
     }
@@ -78,8 +81,11 @@ def test_publish_property_returns_201_and_is_listed_for_its_city(
     assert stored.property_type == "flat"
     assert stored.description == "Un piso luminoso de prueba."
     assert stored.address == "Carrer de prova 10"
-    assert stored.bedrooms == 0
-    assert stored.bathrooms == 0
+    assert stored.bedrooms == 2
+    assert stored.bathrooms == 1
+    assert stored.floor == "2"
+    assert stored.parking_spaces is None
+    assert stored.garage_level is None
 
     listed = client.get(PROPERTIES, params={"location_id": city.id, "limit": 50})
     assert listed.status_code == 200
@@ -151,3 +157,88 @@ def test_publish_property_rejects_unknown_location(
 
     assert response.status_code == 422
     assert response.json() == {"detail": "La ubicación indicada no existe"}
+
+
+@pytest.mark.parametrize(
+    ("property_type", "missing_fields"),
+    [
+        ("flat", ("floor",)),
+        ("flat", ("bedrooms",)),
+        ("house", ("bathrooms",)),
+        ("garage", ("parking_spaces",)),
+        ("garage", ("garage_level",)),
+    ],
+)
+def test_publish_property_requires_attributes_for_its_type(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+    property_type: str,
+    missing_fields: tuple[str, ...],
+) -> None:
+    user = make_user(db)
+    _, neighborhood = make_area(db)
+    payload = valid_payload(neighborhood.id)
+    payload["property_type"] = property_type
+    if property_type == "garage":
+        for field in ("bedrooms", "bathrooms", "floor"):
+            payload.pop(field)
+        payload.update({"parking_spaces": 1, "garage_level": "street"})
+    elif property_type == "house":
+        payload.pop("floor")
+    for field in missing_fields:
+        payload.pop(field, None)
+
+    response = client.post(PROPERTIES, json=payload, headers=auth(user))
+
+    assert response.status_code == 422
+
+
+def test_publish_garage_persists_only_garage_attributes(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+) -> None:
+    user = make_user(db)
+    _, neighborhood = make_area(db)
+    payload = valid_payload(neighborhood.id)
+    payload.update(
+        {
+            "property_type": "garage",
+            "parking_spaces": 2,
+            "garage_level": "basement_1",
+        }
+    )
+    for field in ("bedrooms", "bathrooms", "floor"):
+        payload.pop(field)
+
+    response = client.post(PROPERTIES, json=payload, headers=auth(user))
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["property_type"] == "garage"
+    assert body["bedrooms"] is None
+    assert body["bathrooms"] is None
+    assert body["parking_spaces"] == 2
+    assert body["garage_level"] == "basement_1"
+
+
+def test_publish_office_allows_optional_bathrooms(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+) -> None:
+    user = make_user(db)
+    _, neighborhood = make_area(db)
+    payload = valid_payload(neighborhood.id)
+    payload["property_type"] = "office"
+    for field in ("bedrooms", "bathrooms", "floor"):
+        payload.pop(field)
+
+    response = client.post(PROPERTIES, json=payload, headers=auth(user))
+
+    assert response.status_code == 201
+    assert response.json()["bathrooms"] is None
+
+    payload["bathrooms"] = 2
+    response_with_bathroom = client.post(PROPERTIES, json=payload, headers=auth(user))
+
+    assert response_with_bathroom.status_code == 201
+    assert response_with_bathroom.json()["bathrooms"] == 2

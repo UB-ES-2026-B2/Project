@@ -13,9 +13,20 @@ function renderPage(authenticated = false, props = {}) {
   );
 }
 
-async function fillValidForm() {
+async function fillValidForm(spaceType = 'piso') {
   fireEvent.change(screen.getByLabelText('Operación'), { target: { value: 'venta' } });
-  fireEvent.change(screen.getByLabelText('Tipo de espacio'), { target: { value: 'piso' } });
+  fireEvent.change(screen.getByLabelText('Tipo de espacio'), { target: { value: spaceType } });
+  if (spaceType === 'piso' || spaceType === 'casa') {
+    fireEvent.change(screen.getByLabelText('Habitaciones'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Baños'), { target: { value: '1' } });
+    if (spaceType === 'piso') {
+      fireEvent.change(screen.getByLabelText('Planta'), { target: { value: '2' } });
+    }
+  }
+  if (spaceType === 'garaje') {
+    fireEvent.change(screen.getByLabelText('Plazas'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Nivel'), { target: { value: 'basement_1' } });
+  }
   fireEvent.change(screen.getByLabelText('Precio (€)'), { target: { value: '250000' } });
   fireEvent.change(screen.getByLabelText('Superficie (m²)'), { target: { value: '80' } });
   fireEvent.change(screen.getByLabelText('Dirección'), {
@@ -116,11 +127,57 @@ describe('CreatePropertyPage', () => {
         description: 'Piso luminoso y reformado.',
         address: 'Carrer de Mallorca 10',
         price: 250000,
-        bedrooms: 0,
-        bathrooms: 0,
+        bedrooms: 2,
+        bathrooms: 1,
+        floor: '2',
         area: 80,
         image_url: null,
       });
+    });
+  });
+
+  it('shows only garage attributes and sends no residential fields', async () => {
+    renderPage(true);
+    await fillValidForm();
+    fireEvent.change(screen.getByLabelText('Tipo de espacio'), { target: { value: 'garaje' } });
+    fireEvent.change(screen.getByLabelText('Plazas'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Nivel'), { target: { value: 'basement_1' } });
+
+    expect(screen.queryByLabelText('Habitaciones')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Planta')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
+
+    await waitFor(() => {
+      const request = fetch.mock.calls.find(([url]) => url === '/api/v1/properties');
+      expect(JSON.parse(request[1].body)).toEqual({
+        title: 'Garaje en venta',
+        location_id: 12,
+        operation_type: 'sale',
+        property_type: 'garage',
+        description: 'Piso luminoso y reformado.',
+        address: 'Carrer de Mallorca 10',
+        price: 250000,
+        parking_spaces: 2,
+        garage_level: 'basement_1',
+        area: 80,
+        image_url: null,
+      });
+    });
+  });
+
+  it('allows an office without bathrooms and omits the optional field', async () => {
+    renderPage(true);
+    await fillValidForm('oficina');
+
+    expect(screen.getByLabelText('Baños (opcional)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
+
+    await waitFor(() => {
+      const request = fetch.mock.calls.find(([url]) => url === '/api/v1/properties');
+      const payload = JSON.parse(request[1].body);
+      expect(payload.property_type).toBe('office');
+      expect(payload).not.toHaveProperty('bedrooms');
+      expect(payload).not.toHaveProperty('bathrooms');
     });
   });
 

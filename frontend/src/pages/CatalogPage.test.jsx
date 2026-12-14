@@ -9,6 +9,10 @@ vi.mock('../../components/catalog/useProperties.js', () => ({
   default: vi.fn(),
 }));
 
+vi.mock('../components/map/PropertyMapView', () => ({
+  default: () => <div role="region" aria-label="Mapa de inmuebles" />,
+}));
+
 function renderCatalog() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -37,9 +41,13 @@ describe('CatalogPage', () => {
     );
     useProperties.mockReturnValue({ properties: [], isLoading: false });
 
-    renderCatalog();
+    const { container } = renderCatalog();
 
     expect(screen.getByRole('heading', { name: 'Anuncios destacados' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Mapa de inmuebles' })).toBeInTheDocument();
+    expect(container.querySelector('.catalog-filterbar')).toBeInTheDocument();
+    expect(container.querySelector('.catalog-results')).toBeInTheDocument();
+    expect(container.querySelector('.catalog-map-pane')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Precio y tamaño (1)' })).toBeInTheDocument();
     expect(screen.getByLabelText('Ordenar por')).toHaveValue('price_asc');
     expect(useProperties).toHaveBeenLastCalledWith(

@@ -6,6 +6,9 @@ function toCardProperty(property) {
   return {
     ...property,
     previousPrice: property.previous_price,
+    propertyType: property.property_type,
+    parkingSpaces: property.parking_spaces,
+    garageLevel: property.garage_level,
     images: property.image_url ? [property.image_url] : [],
   };
 }
