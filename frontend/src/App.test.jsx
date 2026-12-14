@@ -9,6 +9,10 @@ vi.mock('../components/catalog/useProperties.js', () => ({
   default: vi.fn(),
 }));
 
+vi.mock('./components/map/PropertyMapView', () => ({
+  default: () => <div role="region" aria-label="Mapa de inmuebles" />,
+}));
+
 function renderApp() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
