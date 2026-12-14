@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import SiteFooter from '../../../components/landing/SiteFooter';
 import SiteHeader from '../../../components/landing/SiteHeader';
@@ -8,14 +8,20 @@ import LocationSearchBar, {
   type LocationSuggestion,
 } from '../../components/search/LocationSearchBar';
 import { apiFetch } from '../../api/client';
-import PropertyImageManager from '../../components/property/PropertyImageManager';
+import PropertyImageManager, {
+  ACCEPTED_TYPES,
+  fileError,
+  MAX_IMAGES,
+} from '../../components/property/PropertyImageManager';
 import PropertyAddressPinPicker, {
   type PropertyCoordinates,
 } from '../../components/property/PropertyAddressPinPicker';
 import { useAuth } from '../../context/AuthContext';
+import { getPreviousPage } from '../../utils/previousPage';
 import PropertyFormPreview from './PropertyFormPreview';
 
 const REDIRECT_DELAY_MS = 1800;
+const navigateTo = (path: string) => window.location.assign(path);
 
 type CreatePropertyPageProps = {
   onNavigate?: (path: string) => void;
@@ -176,9 +182,11 @@ function matchLocationCandidate(
 }
 
 function CreatePropertyPage({
-  onNavigate = (path) => window.location.assign(path),
+  onNavigate = navigateTo,
 }: CreatePropertyPageProps) {
   const { isAuthenticated } = useAuth();
+  const [returnPath] = useState(getPreviousPage);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState<Partial<Record<PropertyField, boolean>>>({});
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
@@ -191,16 +199,19 @@ function CreatePropertyPage({
   const [locationLookupFeedback, setLocationLookupFeedback] = useState<LocationLookupFeedback | null>(null);
   const locationLookupController = useRef<AbortController | null>(null);
   const locationSelectionRevision = useRef(0);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [photoErrors, setPhotoErrors] = useState<string[]>([]);
+  const [initialPhotoUploadSuccess, setInitialPhotoUploadSuccess] = useState<boolean | null>(null);
   const errors = validate(values);
   const isValid = Object.keys(errors).length === 0;
 
   useEffect(() => {
-    if (!successMessage) return undefined;
-    const timeoutId = window.setTimeout(() => {
-      onNavigate('/');
-    }, REDIRECT_DELAY_MS);
+    if (!successMessage || (selectedFiles.length > 0 && initialPhotoUploadSuccess !== true)) {
+      return undefined;
+    }
+    const timeoutId = window.setTimeout(() => onNavigate(returnPath), REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [successMessage, onNavigate]);
+  }, [initialPhotoUploadSuccess, onNavigate, returnPath, selectedFiles.length, successMessage]);
 
   useEffect(() => () => locationLookupController.current?.abort(), []);
 
@@ -238,6 +249,31 @@ function CreatePropertyPage({
   const handleChange = (field: PropertyField) => (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => updateField(field, event.target.value);
+
+  const handlePhotoSelection = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    const problems: string[] = [];
+    const valid = files.filter((file) => {
+      const problem = fileError(file);
+      if (problem) problems.push(problem);
+      return !problem;
+    });
+    const availableSlots = MAX_IMAGES - selectedFiles.length;
+    if (valid.length > availableSlots) {
+      problems.push(`Un anuncio admite como máximo ${MAX_IMAGES} fotos.`);
+    }
+    setPhotoErrors(problems);
+    setSelectedFiles((current) => [...current, ...valid.slice(0, availableSlots)]);
+  };
+
+  const removeSelectedFile = (index: number) => {
+    setSelectedFiles((current) => current.filter((_, fileIndex) => fileIndex !== index));
+  };
+
+  const handleInitialFilesUploaded = useCallback((success: boolean) => {
+    setInitialPhotoUploadSuccess(success);
+  }, []);
 
   const handleSpaceTypeChange = (event: ChangeEvent<HTMLSelectElement>) => {
     setValues((current) => ({
@@ -804,6 +840,61 @@ function CreatePropertyPage({
                 )}
               </div>
 
+              {createdId === null ? (
+                <section className="image-manager" aria-labelledby="create-photo-title">
+                  <h2 id="create-photo-title">Fotos del anuncio</h2>
+                  <p className="image-manager__hint">
+                    JPG, PNG o WebP de hasta 5 MB. Puedes añadir hasta {MAX_IMAGES} fotos.
+                  </p>
+                  <div className="image-manager__dropzone">
+                    <p>Selecciona las fotos que quieres publicar con el anuncio</p>
+                    <button
+                      type="button"
+                      className="image-manager__pick"
+                      onClick={() => photoInputRef.current?.click()}
+                    >
+                      Elegir fotos
+                    </button>
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept={ACCEPTED_TYPES.join(',')}
+                      multiple
+                      hidden
+                      aria-label="Seleccionar fotos del anuncio"
+                      onChange={handlePhotoSelection}
+                    />
+                  </div>
+                  {photoErrors.length > 0 && (
+                    <ul className="image-manager__errors" role="alert">
+                      {photoErrors.map((error, index) => <li key={`${error}-${index}`}>{error}</li>)}
+                    </ul>
+                  )}
+                  {selectedFiles.length > 0 && (
+                    <ul className="image-manager__selected" aria-label="Fotos seleccionadas">
+                      {selectedFiles.map((file, index) => (
+                        <li key={`${file.name}-${file.lastModified}-${index}`}>
+                          <span>{file.name}</span>
+                          <button
+                            type="button"
+                            aria-label={`Quitar ${file.name}`}
+                            onClick={() => removeSelectedFile(index)}
+                          >
+                            Quitar
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ) : (
+                <PropertyImageManager
+                  propertyId={createdId}
+                  initialFiles={selectedFiles}
+                  onInitialFilesUploaded={handleInitialFilesUploaded}
+                />
+              )}
+
               {serverError && <p className="property-form__server-error" role="alert">{serverError}</p>}
               {successMessage && (
                 <div className="property-form__success" role="status">
@@ -811,13 +902,16 @@ function CreatePropertyPage({
                     <span className="property-form__success-icon" aria-hidden="true">✓</span>
                     <div>
                       <strong>{successMessage}</strong>
-                      <p>Redirigiendo a la página de inicio…</p>
+                      <p>
+                        {initialPhotoUploadSuccess === false
+                          ? 'El anuncio está publicado, pero revisa los errores al subir las fotos.'
+                          : 'Volverás a la pantalla anterior en unos instantes.'}
+                      </p>
                     </div>
                   </div>
-                  <a className="property-form__success-link" href="/">Ir al inicio →</a>
+                  <a className="property-form__success-link" href={returnPath}>Volver ahora →</a>
                 </div>
               )}
-              {createdId !== null && <PropertyImageManager propertyId={createdId} />}
               <button
                 className="create-property__submit property-form__submit"
                 type="submit"

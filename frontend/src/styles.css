@@ -3985,6 +3985,30 @@ h1 {
   color: #b42318;
 }
 
+.image-manager__selected {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.image-manager__selected li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.image-manager__selected button {
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
 .image-manager__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
