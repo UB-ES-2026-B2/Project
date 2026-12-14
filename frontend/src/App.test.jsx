@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import useProperties from '../components/catalog/useProperties.js';
 import { AuthProvider } from './context/AuthContext.tsx';
 import App from './App.jsx';
+import { PREVIOUS_PAGE_STORAGE_KEY } from './utils/previousPage.ts';
 
 vi.mock('../components/catalog/useProperties.js', () => ({
   default: vi.fn(),
@@ -31,6 +32,7 @@ describe('initial screen', () => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('llar_recent_searches');
     localStorage.removeItem('llar_recent_properties');
+    sessionStorage.removeItem(PREVIOUS_PAGE_STORAGE_KEY);
     window.history.replaceState(null, '', '/');
   });
 
@@ -130,6 +132,15 @@ describe('initial screen', () => {
     renderApp();
 
     expect(screen.getByRole('heading', { name: 'Crea tu anuncio' })).toBeInTheDocument();
+  });
+
+  it('remembers the last visited page, including its query, before publication', () => {
+    window.history.replaceState(null, '', '/anuncios?sort=price_desc');
+    useProperties.mockReturnValue({ properties: [], isLoading: false });
+
+    renderApp();
+
+    expect(sessionStorage.getItem(PREVIOUS_PAGE_STORAGE_KEY)).toBe('/anuncios?sort=price_desc');
   });
 
   it('shows the account menu in the header', () => {
