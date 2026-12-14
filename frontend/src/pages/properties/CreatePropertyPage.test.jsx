@@ -1,7 +1,29 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../context/AuthContext.tsx';
 import CreatePropertyPage from './CreatePropertyPage.tsx';
+
+vi.mock('../../components/property/PropertyAddressPinPicker.tsx', () => ({
+  default: ({ address, inputId, onAddressChange, onCoordinatesChange, onLocationCandidates }) => (
+    <div>
+      <label htmlFor={inputId}>Dirección</label>
+      <input
+        id={inputId}
+        value={address}
+        onChange={(event) => onAddressChange(event.target.value)}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          onCoordinatesChange({ latitude: 41.3851, longitude: 2.1734 });
+          onLocationCandidates(['Eixample', 'Barcelona']);
+        }}
+      >
+        Confirmar pin de prueba
+      </button>
+    </div>
+  ),
+}));
 
 function renderPage(authenticated = false, props = {}) {
   if (authenticated) localStorage.setItem('access_token', 'test-token');
@@ -42,6 +64,13 @@ beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (String(url).startsWith('/api/v1/locations/suggest')) {
+      if (new URL(url, window.location.origin).searchParams.get('q') === 'Eixample') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ id: '13', name: 'L’Eixample', type: 'neighborhood' }],
+        };
+      }
       return {
         ok: true,
         status: 200,
@@ -126,8 +155,98 @@ describe('CreatePropertyPage', () => {
         floor: '2',
         area: 80,
         image_url: null,
+        latitude: null,
+        longitude: null,
       });
     });
+  });
+
+  it('sends confirmed pin coordinates with the new property', async () => {
+    renderPage(true);
+    await fillValidForm();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pin de prueba' }));
+    await screen.findByText('Ubicación seleccionada automáticamente: L’Eixample.');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar anuncio' }));
+
+    await waitFor(() => {
+      const request = fetch.mock.calls.find(([url]) => url === '/api/v1/properties');
+      expect(JSON.parse(request[1].body)).toMatchObject({
+        address: 'Carrer de Mallorca 10',
+        latitude: 41.3851,
+        longitude: 2.1734,
+      });
+    });
+  });
+
+  it('fills the canonical location from the confirmed pin locality', async () => {
+    renderPage(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pin de prueba' }));
+
+    expect(await screen.findByText('Ubicación seleccionada automáticamente: L’Eixample.'))
+      .toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Buscar por ubicación' }))
+      .toHaveValue('L’Eixample');
+  });
+
+  it('keeps location selection manual when the pin has no known locality', async () => {
+    fetch.mockImplementation(async (url) => {
+      if (String(url).startsWith('/api/v1/locations/suggest')) {
+        return { ok: true, status: 200, json: async () => [] };
+      }
+      if (url === '/api/auth/me') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id: 1, email: 'owner@example.com', full_name: 'Propietario' }),
+        };
+      }
+      return { ok: true, status: 201 };
+    });
+    renderPage(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pin de prueba' }));
+
+    expect(await screen.findByText(
+      'No encontramos una ubicación conocida para este pin. Selecciónala manualmente.',
+    )).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Buscar por ubicación' })).toHaveValue('');
+  });
+
+  it('does not overwrite manual location typing with a delayed pin lookup', async () => {
+    let resolveSuggestion;
+    fetch.mockImplementation((url) => {
+      if (String(url).startsWith('/api/v1/locations/suggest')) {
+        return new Promise((resolve) => {
+          resolveSuggestion = resolve;
+        });
+      }
+      if (url === '/api/auth/me') {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ id: 1, email: 'owner@example.com', full_name: 'Propietario' }),
+        });
+      }
+      return Promise.resolve({ ok: true, status: 201 });
+    });
+    renderPage(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pin de prueba' }));
+    const locationInput = screen.getByRole('combobox', { name: 'Buscar por ubicación' });
+    fireEvent.change(locationInput, { target: { value: 'Badalona' } });
+
+    await act(async () => {
+      resolveSuggestion({
+        ok: true,
+        status: 200,
+        json: async () => [{ id: '13', name: 'L’Eixample', type: 'neighborhood' }],
+      });
+    });
+
+    expect(locationInput).toHaveValue('Badalona');
+    expect(screen.queryByText(/Ubicación seleccionada automáticamente/)).not.toBeInTheDocument();
   });
 
   it('shows only garage attributes and sends no residential fields', async () => {
@@ -155,6 +274,8 @@ describe('CreatePropertyPage', () => {
         garage_level: 'basement_1',
         area: 80,
         image_url: null,
+        latitude: null,
+        longitude: null,
       });
     });
   });
