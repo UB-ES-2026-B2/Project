@@ -1,14 +1,22 @@
 import { useRef, useState, type KeyboardEvent, type SyntheticEvent, type TouchEvent } from 'react';
 import FavoriteButton from './FavoriteButton';
 
+export type PropertyType = 'flat' | 'house' | 'local' | 'office' | 'garage' | 'storage';
+export type PropertyFloor = 'ground' | '1' | '2' | 'attic';
+export type GarageLevel = 'basement_1' | 'street';
+
 export type Property = {
   id: string;
   title: string;
   location: string;
   price: number;
   previousPrice?: number;
-  bedrooms?: number;
-  bathrooms?: number;
+  propertyType?: PropertyType | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  floor?: PropertyFloor | null;
+  parkingSpaces?: number | null;
+  garageLevel?: GarageLevel | null;
   area: number;
   images: string[];
   isFavorite?: boolean;
@@ -48,6 +56,20 @@ function PropertyCard({
     ? PLACEHOLDER_IMAGE
     : property.images[imageIndex] ?? PLACEHOLDER_IMAGE;
   const hasPriceDrop = property.previousPrice !== undefined && property.previousPrice > property.price;
+  const isResidential = property.propertyType === 'flat' || property.propertyType === 'house';
+  const showLegacyRoomAttributes = !property.propertyType;
+  const floorLabel = property.floor === 'ground'
+    ? 'Bajo'
+    : property.floor === 'attic'
+      ? 'Ático'
+      : property.floor
+        ? `Planta ${property.floor}`
+        : undefined;
+  const garageLevelLabel = property.garageLevel === 'basement_1'
+    ? 'Sótano -1'
+    : property.garageLevel === 'street'
+      ? 'A pie de calle'
+      : undefined;
 
   const changeImage = (direction: number) => {
     if (property.images.length < 2) return;
@@ -159,8 +181,18 @@ function PropertyCard({
         <h2 className="property-card__title">{property.title}</h2>
         <p className="property-card__location">{property.location}</p>
         <ul className="property-card__features" aria-label="Características">
-          {property.bedrooms !== undefined && <li>{property.bedrooms} hab.</li>}
-          {property.bathrooms !== undefined && <li>{property.bathrooms} baños</li>}
+          {(isResidential || showLegacyRoomAttributes) && typeof property.bedrooms === 'number' && (
+            <li>{property.bedrooms} hab.</li>
+          )}
+          {(isResidential || property.propertyType === 'office' || showLegacyRoomAttributes)
+            && typeof property.bathrooms === 'number' && (
+              <li>{property.bathrooms} baños</li>
+            )}
+          {property.propertyType === 'flat' && floorLabel && <li>{floorLabel}</li>}
+          {property.propertyType === 'garage' && typeof property.parkingSpaces === 'number' && (
+            <li>{property.parkingSpaces} plazas</li>
+          )}
+          {property.propertyType === 'garage' && garageLevelLabel && <li>{garageLevelLabel}</li>}
           <li>{property.area} m²</li>
         </ul>
         {showDetailsLink && (

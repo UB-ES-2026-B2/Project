@@ -1,9 +1,12 @@
-import { useEffect, useState, type FormEvent, type SyntheticEvent } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import FavoriteButton from '../../components/catalog/FavoriteButton';
+import type { GarageLevel, PropertyFloor, PropertyType } from '../../components/catalog/PropertyCard';
 import SiteFooter from '../../components/landing/SiteFooter';
 import SiteHeader from '../../components/landing/SiteHeader';
 import ImageGalleryLightbox from '../components/property/ImageGalleryLightbox';
+import LeadContactForm from '../components/property/LeadContactForm';
 import { useAuth } from '../context/AuthContext';
+import { saveRecentProperty } from '../utils/recentActivity';
 
 type PropertyDetail = {
   id: string | number;
@@ -11,8 +14,12 @@ type PropertyDetail = {
   location: string;
   price: number;
   previousPrice?: number;
+  propertyType?: PropertyType;
   bedrooms?: number;
   bathrooms?: number;
+  floor?: PropertyFloor;
+  parkingSpaces?: number;
+  garageLevel?: GarageLevel;
   area: number;
   description?: string;
   images: string[];
@@ -25,6 +32,18 @@ type PropertyDetailPageProps = {
 };
 
 const PLACEHOLDER_IMAGE = '/assets/property-placeholder.webp';
+
+function isPropertyType(value: unknown): value is PropertyType {
+  return ['flat', 'house', 'local', 'office', 'garage', 'storage'].includes(String(value));
+}
+
+function isPropertyFloor(value: unknown): value is PropertyFloor {
+  return ['ground', '1', '2', 'attic'].includes(String(value));
+}
+
+function isGarageLevel(value: unknown): value is GarageLevel {
+  return ['basement_1', 'street'].includes(String(value));
+}
 
 function asPropertyDetail(value: Record<string, unknown>, id: string): PropertyDetail {
   const rawImages = Array.isArray(value.images) ? value.images : [];
@@ -53,8 +72,12 @@ function asPropertyDetail(value: Record<string, unknown>, id: string): PropertyD
       : value.previousPrice !== undefined
         ? Number(value.previousPrice)
         : undefined,
+    propertyType: isPropertyType(value.property_type) ? value.property_type : undefined,
     bedrooms: typeof value.bedrooms === 'number' ? value.bedrooms : undefined,
     bathrooms: typeof value.bathrooms === 'number' ? value.bathrooms : undefined,
+    floor: isPropertyFloor(value.floor) ? value.floor : undefined,
+    parkingSpaces: typeof value.parking_spaces === 'number' ? value.parking_spaces : undefined,
+    garageLevel: isGarageLevel(value.garage_level) ? value.garage_level : undefined,
     area: Number(value.area ?? value.surface_m2) || 0,
     description: typeof value.description === 'string' ? value.description : '',
     images,
@@ -74,7 +97,6 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
   const [notFound, setNotFound] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-  const [contactSent, setContactSent] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +110,19 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
         return response.json();
       })
       .then((data) => {
-        if (!cancelled && data) setProperty(asPropertyDetail(data as Record<string, unknown>, propertyId));
+        if (!cancelled && data) {
+          const detail = asPropertyDetail(data as Record<string, unknown>, propertyId);
+          setProperty(detail);
+          saveRecentProperty({
+            id: String(detail.id),
+            title: detail.title,
+            location: detail.location,
+            price: detail.price,
+            bedrooms: detail.bedrooms,
+            area: detail.area,
+            imageUrl: detail.images[0],
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) setNotFound(true);
@@ -110,11 +144,6 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
       document.body.style.overflow = originalOverflow;
     };
   }, [lightboxIndex]);
-
-  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setContactSent(true);
-  };
 
   const handleGridImageError = (
     event: SyntheticEvent<HTMLImageElement>,
@@ -154,6 +183,19 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
   }
 
   const galleryImages = property.images.length > 0 ? property.images : [PLACEHOLDER_IMAGE];
+  const isResidential = property.propertyType === 'flat' || property.propertyType === 'house';
+  const floorLabel = property.floor === 'ground'
+    ? 'Bajo'
+    : property.floor === 'attic'
+      ? 'Ático'
+      : property.floor
+        ? `Planta ${property.floor}`
+        : undefined;
+  const garageLevelLabel = property.garageLevel === 'basement_1'
+    ? 'Sótano -1'
+    : property.garageLevel === 'street'
+      ? 'A pie de calle'
+      : undefined;
 
   return (
     <>
@@ -195,8 +237,18 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
             <p className="eyebrow">{property.location}</p>
             <h1>{property.title}</h1>
             <ul className="property-detail__features" aria-label="Características">
-              {property.bedrooms !== undefined && <li>{property.bedrooms} hab.</li>}
-              {property.bathrooms !== undefined && <li>{property.bathrooms} baños</li>}
+              {(isResidential || !property.propertyType) && property.bedrooms !== undefined && (
+                <li>{property.bedrooms} hab.</li>
+              )}
+              {(isResidential || property.propertyType === 'office' || !property.propertyType)
+                && property.bathrooms !== undefined && (
+                  <li>{property.bathrooms} baños</li>
+                )}
+              {property.propertyType === 'flat' && floorLabel && <li>{floorLabel}</li>}
+              {property.propertyType === 'garage' && property.parkingSpaces !== undefined && (
+                <li>{property.parkingSpaces} plazas</li>
+              )}
+              {property.propertyType === 'garage' && garageLevelLabel && <li>{garageLevelLabel}</li>}
               {property.area > 0 && <li>{property.area} m²</li>}
             </ul>
             {property.description && (
@@ -220,25 +272,7 @@ function PropertyDetailPage({ propertyId }: PropertyDetailPageProps) {
                 />
               </div>
 
-              <form className="property-detail__contact" onSubmit={handleContactSubmit}>
-                <h2>Contacta con el anunciante</h2>
-                <label>
-                  Nombre
-                  <input name="name" required />
-                </label>
-                <label>
-                  Email
-                  <input name="email" type="email" required />
-                </label>
-                <label>
-                  Mensaje
-                  <textarea name="message" required defaultValue="Hola, estoy interesado en este inmueble." />
-                </label>
-                <button type="submit">Enviar mensaje</button>
-                {contactSent && (
-                  <p role="status">Tu mensaje ha sido enviado.</p>
-                )}
-              </form>
+              <LeadContactForm propertyId={property.id} propertyTitle={property.title} />
             </aside>
           )}
         </div>

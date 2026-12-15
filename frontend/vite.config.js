@@ -45,6 +45,12 @@ export default defineConfig({
           branches: 60,
           statements: 60,
         },
+        'src/components/map/PropertyMapView.tsx': {
+          lines: 60,
+          functions: 60,
+          branches: 60,
+          statements: 60,
+        },
       },
     },
   },
