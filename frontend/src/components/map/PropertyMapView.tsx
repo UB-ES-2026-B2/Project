@@ -3,6 +3,7 @@ import type { Feature, Point } from 'geojson';
 import L from 'leaflet';
 import Supercluster from 'supercluster';
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
+import MapPropertyPopup from './MapPropertyPopup';
 import 'leaflet/dist/leaflet.css';
 import './PropertyMapView.css';
 
@@ -113,9 +114,11 @@ function MapViewport({
 function PropertyMapMarkers({
   clusters,
   index,
+  onSelectProperty,
 }: {
   clusters: ClusterItem[];
   index: Supercluster<MapPinProperties, object>;
+  onSelectProperty: (propertyId: string | null) => void;
 }) {
   const map = useMap();
 
@@ -133,6 +136,7 @@ function PropertyMapMarkers({
           title={`${pointCount} inmuebles agrupados`}
           eventHandlers={{
             click: () => {
+              onSelectProperty(null);
               const expansionZoom = index.getClusterExpansionZoom(clusterId);
               map.flyTo(position, expansionZoom, { duration: 0.5 });
             },
@@ -141,22 +145,32 @@ function PropertyMapMarkers({
       );
     }
 
+    const propertyId = String(item.properties.id);
     return (
       <Marker
         key={`property-${item.properties.id}`}
         position={position}
         icon={priceIcon(item.properties.price)}
         title={`${item.properties.title}: ${formatPrice(item.properties.price)}`}
+        eventHandlers={{
+          click: () => onSelectProperty(propertyId),
+        }}
       />
     );
   });
 }
 
-function PropertyMapView() {
+type PropertyMapViewProps = {
+  isAuthenticated?: boolean;
+  onRequireAuth?: () => void;
+};
+
+function PropertyMapView({ isAuthenticated = false, onRequireAuth }: PropertyMapViewProps) {
   const [pins, setPins] = useState<MapPin[]>([]);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
 
   const loadPins = useCallback(async (bounds: Bounds, zoom: number) => {
@@ -205,6 +219,9 @@ function PropertyMapView() {
     () => (viewport ? index.getClusters(viewport.bounds, Math.floor(viewport.zoom)) : []),
     [index, viewport],
   );
+  const selectedProperty = pins.find(
+    (pin) => String(pin.properties.id) === selectedPropertyId,
+  );
 
   return (
     <section className="property-map" aria-label="Mapa de inmuebles">
@@ -227,8 +244,30 @@ function PropertyMapView() {
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
           <MapViewport onViewportChange={handleViewportChange} />
-          {viewport && <PropertyMapMarkers clusters={clusters} index={index} />}
+          {viewport && (
+            <PropertyMapMarkers
+              clusters={clusters}
+              index={index}
+              onSelectProperty={setSelectedPropertyId}
+            />
+          )}
         </MapContainer>
+        {selectedProperty && (
+          <aside
+            className="property-map__side-panel"
+            aria-label="Detalle del inmueble seleccionado"
+          >
+            <MapPropertyPopup
+              propertyId={String(selectedProperty.properties.id)}
+              title={selectedProperty.properties.title}
+              price={selectedProperty.properties.price}
+              thumbnailUrl={selectedProperty.properties.thumbnail_url}
+              isAuthenticated={isAuthenticated}
+              onRequireAuth={onRequireAuth}
+              onClose={() => setSelectedPropertyId(null)}
+            />
+          </aside>
+        )}
         {isLoading && <span className="property-map__loading" role="status">Cargando inmuebles del mapa…</span>}
         {hasError && (
           <p className="property-map__error" role="alert">
