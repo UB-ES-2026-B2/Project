@@ -123,8 +123,7 @@ def test_suggest_includes_all_barcelona_districts_and_postal_codes(
         item["name"]
         for district in expected_districts
         for item in suggest(client, district)
-        if item["type"] == "district"
-        and item["name"] in expected_districts
+        if item["type"] == "district" and item["name"] in expected_districts
     }
     postal_code_results = suggest(client, "080")
 
