@@ -115,7 +115,10 @@ function CatalogPage() {
           </section>
 
           <aside className="catalog-map-pane" aria-label="Mapa de inmuebles">
-            <PropertyMapView />
+            <PropertyMapView
+              isAuthenticated={isAuthenticated}
+              onRequireAuth={() => setIsAuthModalOpen(true)}
+            />
           </aside>
         </section>
       </main>
