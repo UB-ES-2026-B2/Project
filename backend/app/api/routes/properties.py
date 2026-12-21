@@ -562,20 +562,17 @@ def list_map_pins(
         .limit(1)
         .scalar_subquery()
     )
-    query = (
-        select(
-            Property.id,
-            Property.price,
-            Property.title,
-            Property.latitude,
-            Property.longitude,
-            func.coalesce(cover_url, Property.image_url).label("thumbnail_url"),
-        )
-        .where(
-            Property.is_active.is_(True),
-            Property.latitude.between(min_lat, max_lat),
-            Property.longitude.between(min_lng, max_lng),
-        )
+    query = select(
+        Property.id,
+        Property.price,
+        Property.title,
+        Property.latitude,
+        Property.longitude,
+        func.coalesce(cover_url, Property.image_url).label("thumbnail_url"),
+    ).where(
+        Property.is_active.is_(True),
+        Property.latitude.between(min_lat, max_lat),
+        Property.longitude.between(min_lng, max_lng),
     )
     if location_id is not None:
         query = query.where(in_location(location_id))

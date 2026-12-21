@@ -160,10 +160,13 @@ def test_filters_pins_by_location_and_rejects_inverted_ranges(
 
     features = get_pins(client, location_id=city.id)["features"]
     assert [feature["properties"]["id"] for feature in features] == [matching.id]
-    assert client.get(
-        MAP_PINS,
-        params=BOUNDS | {"min_price": 300000, "max_price": 200000},
-    ).status_code == 422
+    assert (
+        client.get(
+            MAP_PINS,
+            params=BOUNDS | {"min_price": 300000, "max_price": 200000},
+        ).status_code
+        == 422
+    )
 
 
 def test_requires_all_four_bounds(client: TestClient) -> None:  # noqa: F811
