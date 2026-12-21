@@ -70,7 +70,7 @@ function priceIcon(price: number) {
   return L.divIcon({
     className: 'property-map__price-marker',
     html: `<span>${formatPrice(price)}</span>`,
-    iconSize: [0, 0],
+    iconSize: [72, 30],
     iconAnchor: [0, 16],
   });
 }

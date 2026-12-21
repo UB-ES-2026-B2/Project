@@ -7,6 +7,7 @@ const mapState = vi.hoisted(() => ({
   moveEndHandler: null,
   initialCenter: null,
   initialZoom: null,
+  markerIconSizes: [],
   map: {
     getBounds: vi.fn(() => ({
       getWest: () => 2,
@@ -29,12 +30,15 @@ vi.mock('react-leaflet', () => ({
     mapState.initialZoom = zoom;
     return <div data-testid="leaflet-map">{children}</div>;
   },
-  Marker: ({ children, eventHandlers }) => (
-    <>
-      <button type="button" aria-label="Map marker" onClick={eventHandlers?.click} />
-      {children}
-    </>
-  ),
+  Marker: ({ children, eventHandlers, icon }) => {
+    mapState.markerIconSizes.push(icon?.options?.iconSize);
+    return (
+      <>
+        <button type="button" aria-label="Map marker" onClick={eventHandlers?.click} />
+        {children}
+      </>
+    );
+  },
   TileLayer: () => null,
   useMap: () => mapState.map,
 }));
@@ -74,6 +78,7 @@ beforeEach(() => {
   mapState.moveEndHandler = null;
   mapState.initialCenter = null;
   mapState.initialZoom = null;
+  mapState.markerIconSizes.length = 0;
   mapState.map.getBounds.mockClear();
   mapState.map.getZoom.mockClear();
   mapState.map.on.mockClear();
@@ -106,6 +111,19 @@ describe('PropertyMapView', () => {
       zoom: '12',
     });
     expect(await screen.findByRole('button', { name: 'Map marker' })).toBeInTheDocument();
+  });
+
+  it('gives price markers a non-zero clickable area', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mapResponse([pin(1)])));
+
+    renderMap();
+
+    await screen.findByRole('button', { name: 'Map marker' });
+    const iconSize = mapState.markerIconSizes[0];
+    const width = iconSize?.[0] ?? iconSize?.x;
+    const height = iconSize?.[1] ?? iconSize?.y;
+    expect(width).toBeGreaterThan(0);
+    expect(height).toBeGreaterThan(0);
   });
 
   it('zooms to the expansion level when a cluster marker is clicked', async () => {
