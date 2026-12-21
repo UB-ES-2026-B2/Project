@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PropertyMapView from './PropertyMapView';
 
@@ -6,6 +7,7 @@ const mapState = vi.hoisted(() => ({
   moveEndHandler: null,
   initialCenter: null,
   initialZoom: null,
+  markerIconSizes: [],
   map: {
     getBounds: vi.fn(() => ({
       getWest: () => 2,
@@ -28,9 +30,15 @@ vi.mock('react-leaflet', () => ({
     mapState.initialZoom = zoom;
     return <div data-testid="leaflet-map">{children}</div>;
   },
-  Marker: ({ eventHandlers }) => (
-    <button type="button" aria-label="Map marker" onClick={eventHandlers?.click} />
-  ),
+  Marker: ({ children, eventHandlers, icon }) => {
+    mapState.markerIconSizes.push(icon?.options?.iconSize);
+    return (
+      <>
+        <button type="button" aria-label="Map marker" onClick={eventHandlers?.click} />
+        {children}
+      </>
+    );
+  },
   TileLayer: () => null,
   useMap: () => mapState.map,
 }));
@@ -55,10 +63,22 @@ function mapResponse(features) {
   };
 }
 
+function renderMap(props = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <PropertyMapView {...props} />
+    </QueryClientProvider>,
+  );
+}
+
 beforeEach(() => {
   mapState.moveEndHandler = null;
   mapState.initialCenter = null;
   mapState.initialZoom = null;
+  mapState.markerIconSizes.length = 0;
   mapState.map.getBounds.mockClear();
   mapState.map.getZoom.mockClear();
   mapState.map.on.mockClear();
@@ -75,7 +95,7 @@ describe('PropertyMapView', () => {
     const fetchMock = vi.fn().mockResolvedValue(mapResponse([pin(1)]));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<PropertyMapView />);
+    renderMap();
 
     expect(screen.getByRole('region', { name: 'Mapa de inmuebles' })).toBeInTheDocument();
     expect(mapState.initialCenter).toEqual([41.3874, 2.1686]);
@@ -93,11 +113,24 @@ describe('PropertyMapView', () => {
     expect(await screen.findByRole('button', { name: 'Map marker' })).toBeInTheDocument();
   });
 
+  it('gives price markers a non-zero clickable area', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mapResponse([pin(1)])));
+
+    renderMap();
+
+    await screen.findByRole('button', { name: 'Map marker' });
+    const iconSize = mapState.markerIconSizes[0];
+    const width = iconSize?.[0] ?? iconSize?.x;
+    const height = iconSize?.[1] ?? iconSize?.y;
+    expect(width).toBeGreaterThan(0);
+    expect(height).toBeGreaterThan(0);
+  });
+
   it('zooms to the expansion level when a cluster marker is clicked', async () => {
     const fetchMock = vi.fn().mockResolvedValue(mapResponse([pin(1), pin(2)]));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<PropertyMapView />);
+    renderMap();
     const marker = await screen.findByRole('button', { name: 'Map marker' });
 
     fireEvent.click(marker);
@@ -116,7 +149,7 @@ describe('PropertyMapView', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<PropertyMapView />);
+    renderMap();
 
     const marker = await screen.findByRole('button', { name: 'Map marker' });
     expect(screen.getAllByRole('button', { name: 'Map marker' })).toHaveLength(1);
@@ -128,7 +161,7 @@ describe('PropertyMapView', () => {
     const fetchMock = vi.fn().mockResolvedValue(mapResponse([]));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<PropertyMapView />);
+    renderMap();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     mapState.map.getBounds.mockReturnValueOnce({
       getWest: () => 2.1,
@@ -148,7 +181,7 @@ describe('PropertyMapView', () => {
   it('shows an explicit error when the map pins endpoint fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
 
-    render(<PropertyMapView />);
+    renderMap();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'No se pudieron cargar los inmuebles del mapa.',
@@ -158,9 +191,82 @@ describe('PropertyMapView', () => {
   it('rejects malformed GeoJSON instead of rendering incomplete pins', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mapResponse([{ properties: {} }])));
 
-    render(<PropertyMapView />);
+    renderMap();
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Map marker' })).not.toBeInTheDocument();
+  });
+
+  it('keeps only the most recently selected property popup mounted', async () => {
+    const fetchMock = vi.fn(async (url) => {
+      if (url.startsWith('/api/v1/properties/map-pins')) {
+        return mapResponse([pin(1, 2.05, 41.32), pin(2, 2.25, 41.45)]);
+      }
+      const propertyId = url.match(/properties\/(\d+)\/summary/)[1];
+      return {
+        ok: true,
+        json: async () => ({
+          id: Number(propertyId),
+          title: `Piso ${propertyId}`,
+          price: 320000,
+          currency: 'EUR',
+          surface_m2: 80,
+          rooms: 2,
+          bathrooms: 1,
+          thumbnail_url: null,
+          is_active: true,
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderMap();
+    const markers = await screen.findAllByRole('button', { name: 'Map marker' });
+    expect(markers).toHaveLength(2);
+
+    fireEvent.click(markers[0]);
+    expect(await screen.findByRole('article', { name: 'Resumen de Piso 1' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Map marker' })[1]);
+
+    expect(await screen.findByRole('article', { name: 'Resumen de Piso 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Resumen de Piso 1' })).not.toBeInTheDocument();
+    const sidePanels = screen.getAllByRole('complementary', {
+      name: 'Detalle del inmueble seleccionado',
+    });
+    expect(sidePanels).toHaveLength(1);
+    expect(sidePanels[0]).toHaveClass('property-map__side-panel');
+    expect(screen.getByTestId('leaflet-map')).not.toContainElement(sidePanels[0]);
+  });
+
+  it('passes authentication handling to the favorite action in the selected popup', async () => {
+    const onRequireAuth = vi.fn();
+    const fetchMock = vi.fn(async (url) => (
+      url.startsWith('/api/v1/properties/map-pins')
+        ? mapResponse([pin(1)])
+        : {
+          ok: true,
+          json: async () => ({
+            id: 1,
+            title: 'Piso 1',
+            price: 320000,
+            currency: 'EUR',
+            surface_m2: 80,
+            rooms: 2,
+            bathrooms: 1,
+            thumbnail_url: null,
+            is_active: true,
+          }),
+        }
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderMap({ onRequireAuth });
+    fireEvent.click(await screen.findByRole('button', { name: 'Map marker' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir a favoritos' }));
+
+    expect(onRequireAuth).toHaveBeenCalledOnce();
+    expect(JSON.parse(sessionStorage.getItem('pendingFavorite'))).toEqual({
+      pendingFavoriteId: '1',
+    });
   });
 });

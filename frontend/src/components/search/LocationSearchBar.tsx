@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import useDebouncedValue, { DEFAULT_DEBOUNCE_MS } from '../../hooks/useDebouncedValue';
 import useSearchParams from '../../hooks/useSearchParams';
@@ -10,8 +10,15 @@ export type LocationSuggestion = {
   type: 'city' | 'neighborhood' | 'postal_code';
 };
 
+export type LocationSearchSelectionCommand = {
+  revision: number;
+  location: LocationSuggestion | null;
+};
+
 type LocationSearchBarProps = {
   onLocationChange?: (location: LocationSuggestion | null) => void;
+  onSearchInput?: () => void;
+  selectionCommand?: LocationSearchSelectionCommand | null;
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
   onBlur?: () => void;
@@ -33,17 +40,34 @@ const TYPE_LABELS: Record<LocationSuggestion['type'], string> = {
   postal_code: 'Código postal',
 };
 
-function LocationSearchBar({
+function LocationSearchBar(props: LocationSearchBarProps) {
+  return (
+    <LocationSearchBarInput
+      key={props.selectionCommand?.revision ?? 'initial'}
+      {...props}
+    />
+  );
+}
+
+function LocationSearchBarInput({
   onLocationChange,
+  onSearchInput,
+  selectionCommand,
   ariaInvalid,
   ariaDescribedBy,
   onBlur,
   variant = 'default',
 }: LocationSearchBarProps) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [initialLocation] = useState(() => searchParams.get(LOCATION_PARAM) ?? '');
+  const [initialLocation] = useState(() => (
+    selectionCommand
+      ? selectionCommand.location?.name ?? ''
+      : searchParams.get(LOCATION_PARAM) ?? ''
+  ));
   const [query, setQuery] = useState(initialLocation);
-  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [selectedName, setSelectedName] = useState<string | null>(
+    selectionCommand?.location?.name ?? null,
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [result, setResult] = useState<SuggestResult | null>(null);
@@ -104,12 +128,17 @@ function LocationSearchBar({
   const currentIndex = activeIndex < suggestions.length ? activeIndex : -1;
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
-  const updateUrl = (location: string | null) => {
-    const next = new URLSearchParams(searchParams);
+  const updateUrl = useCallback((location: string | null) => {
+    const next = new URLSearchParams(window.location.search);
     if (location) next.set(LOCATION_PARAM, location);
     else next.delete(LOCATION_PARAM);
     setSearchParams(next);
-  };
+  }, [setSearchParams]);
+
+  useEffect(() => {
+    if (!selectionCommand) return;
+    updateUrl(selectionCommand.location?.name.toLowerCase() ?? null);
+  }, [selectionCommand, updateUrl]);
 
   const selectSuggestion = (suggestion: LocationSuggestion) => {
     setQuery(suggestion.name);
@@ -132,6 +161,7 @@ function LocationSearchBar({
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { value } = event.target;
+    onSearchInput?.();
     setQuery(value);
     setIsOpen(true);
     setActiveIndex(-1);
