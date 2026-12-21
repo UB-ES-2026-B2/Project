@@ -1,0 +1,174 @@
+.property-address-picker {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.property-address-picker > label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.property-address-picker__search {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.property-address-picker__search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid #cbd5ca;
+  border-radius: 8px;
+  color: #1d2923;
+  font: inherit;
+}
+
+.property-address-picker__search-button,
+.property-address-picker__confirmation button {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: #147b55;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.property-address-picker__search-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.property-address-picker__privacy,
+.property-address-picker__map-help,
+.property-address-picker__attribution,
+.property-address-picker__status {
+  margin: 0;
+  color: #5b665f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.property-address-picker__map-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #355747;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.property-address-picker__map-legend-swatch {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 1px solid #147b55;
+  border-radius: 3px;
+  background: rgb(98 189 139 / 25%);
+}
+
+.property-address-picker__map {
+  height: 320px;
+  overflow: hidden;
+  border: 1px solid #d5ddd5;
+  border-radius: 10px;
+  isolation: isolate;
+}
+
+.property-address-picker__leaflet {
+  width: 100%;
+  height: 100%;
+}
+
+.property-address-picker__marker {
+  background: transparent;
+  border: 0;
+}
+
+.property-address-picker__marker span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: #147b55;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 35%);
+  transform: rotate(-45deg);
+}
+
+.property-address-picker__results {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.property-address-picker__results button {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e2e6de;
+  border-radius: 8px;
+  background: #fff;
+  color: #1d2923;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.property-address-picker__results button:hover {
+  border-color: #147b55;
+  background: #f2f8f4;
+}
+
+.property-address-picker__confirmation,
+.property-address-picker__confirmed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #b5dcc6;
+  border-radius: 8px;
+  background: #eaf5ef;
+  color: #14543b;
+}
+
+.property-address-picker__confirmation p {
+  flex: 1 1 240px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.property-address-picker__confirmed button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #14543b;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.property-address-picker__attribution a {
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .property-address-picker__search {
+    flex-direction: column;
+  }
+
+  .property-address-picker__search-button {
+    width: 100%;
+  }
+
+  .property-address-picker__map {
+    height: 260px;
+  }
+}

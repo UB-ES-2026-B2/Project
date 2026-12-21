@@ -3,13 +3,19 @@ import type { ChangeEvent, FormEvent } from 'react';
 import SiteFooter from '../../../components/landing/SiteFooter';
 import SiteHeader from '../../../components/landing/SiteHeader';
 import type { GarageLevel, PropertyFloor, PropertyType } from '../../../components/catalog/PropertyCard';
-import LocationSearchBar, { type LocationSuggestion } from '../../components/search/LocationSearchBar';
+import LocationSearchBar, {
+  type LocationSearchSelectionCommand,
+  type LocationSuggestion,
+} from '../../components/search/LocationSearchBar';
 import { apiFetch } from '../../api/client';
 import PropertyImageManager, {
   ACCEPTED_TYPES,
   fileError,
   MAX_IMAGES,
 } from '../../components/property/PropertyImageManager';
+import PropertyAddressPinPicker, {
+  type PropertyCoordinates,
+} from '../../components/property/PropertyAddressPinPicker';
 import { useAuth } from '../../context/AuthContext';
 import { getPreviousPage } from '../../utils/previousPage';
 import PropertyFormPreview from './PropertyFormPreview';
@@ -38,6 +44,10 @@ type PropertyFormValues = {
 
 type PropertyFormErrors = Partial<Record<keyof PropertyFormValues, string>>;
 type PropertyField = keyof PropertyFormValues;
+type LocationLookupFeedback = {
+  message: string;
+  isError: boolean;
+};
 
 const OPERATIONS = [
   { value: 'venta', apiValue: 'sale', label: 'Venta' },
@@ -140,7 +150,40 @@ function validate(values: PropertyFormValues): PropertyFormErrors {
   return errors;
 }
 
-function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps) {
+function isLocationSuggestion(value: unknown): value is LocationSuggestion {
+  if (typeof value !== 'object' || value === null) return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === 'string'
+    && typeof item.name === 'string'
+    && (item.type === 'city' || item.type === 'neighborhood' || item.type === 'postal_code');
+}
+
+function normalizeLocationName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function matchLocationCandidate(
+  candidate: string,
+  suggestions: LocationSuggestion[],
+): LocationSuggestion | undefined {
+  const normalizedCandidate = normalizeLocationName(candidate);
+  return suggestions.find((suggestion) => (
+    normalizeLocationName(suggestion.name) === normalizedCandidate
+  )) ?? suggestions.find((suggestion) => {
+    const normalizedName = normalizeLocationName(suggestion.name);
+    return normalizedName.includes(normalizedCandidate)
+      || normalizedCandidate.includes(normalizedName);
+  });
+}
+
+function CreatePropertyPage({
+  onNavigate = navigateTo,
+}: CreatePropertyPageProps) {
   const { isAuthenticated } = useAuth();
   const [returnPath] = useState(getPreviousPage);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -151,6 +194,11 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
   const [serverError, setServerError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [createdId, setCreatedId] = useState<number | null>(null);
+  const [coordinates, setCoordinates] = useState<PropertyCoordinates | null>(null);
+  const [locationSelectionCommand, setLocationSelectionCommand] = useState<LocationSearchSelectionCommand | null>(null);
+  const [locationLookupFeedback, setLocationLookupFeedback] = useState<LocationLookupFeedback | null>(null);
+  const locationLookupController = useRef<AbortController | null>(null);
+  const locationSelectionRevision = useRef(0);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [photoErrors, setPhotoErrors] = useState<string[]>([]);
   const [initialPhotoUploadSuccess, setInitialPhotoUploadSuccess] = useState<boolean | null>(null);
@@ -164,6 +212,8 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
     const timeoutId = window.setTimeout(() => onNavigate(returnPath), REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timeoutId);
   }, [initialPhotoUploadSuccess, onNavigate, returnPath, selectedFiles.length, successMessage]);
+
+  useEffect(() => () => locationLookupController.current?.abort(), []);
 
   const isPreviewable = Boolean(
     values.operation
@@ -248,7 +298,15 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
     setSuccessMessage('');
   };
 
-  const handleLocationChange = (location: LocationSuggestion | null) => {
+  const handleAddressChange = (address: string) => {
+    locationLookupController.current?.abort();
+    locationLookupController.current = null;
+    setLocationLookupFeedback(null);
+    updateField('address', address);
+    setCoordinates(null);
+  };
+
+  const applyLocationChange = (location: LocationSuggestion | null) => {
     setValues((current) => ({
       ...current,
       locationId: location?.id ?? '',
@@ -256,6 +314,77 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
     setTouched((current) => ({ ...current, locationId: true }));
     setServerError('');
     setSuccessMessage('');
+  };
+
+  const handleLocationChange = (location: LocationSuggestion | null) => {
+    locationLookupController.current?.abort();
+    locationLookupController.current = null;
+    setLocationLookupFeedback(null);
+    applyLocationChange(location);
+  };
+
+  const handleLocationSearchInput = () => {
+    if (!locationLookupController.current) return;
+    locationLookupController.current.abort();
+    locationLookupController.current = null;
+    setLocationLookupFeedback(null);
+  };
+
+  const handlePinLocationCandidates = async (candidates: string[]) => {
+    locationLookupController.current?.abort();
+    const controller = new AbortController();
+    locationLookupController.current = controller;
+    setLocationSelectionCommand({
+      revision: ++locationSelectionRevision.current,
+      location: null,
+    });
+    applyLocationChange(null);
+    setLocationLookupFeedback({ message: 'Buscando una ubicación conocida…', isError: false });
+
+    try {
+      for (const candidate of [...new Set(candidates.map((value) => value.trim()).filter((value) => value.length >= 3))]) {
+        if (controller.signal.aborted) return;
+        const response = await fetch(
+          `/api/v1/locations/suggest?q=${encodeURIComponent(candidate)}`,
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        if (!response.ok) throw new Error('No se pudieron consultar las ubicaciones.');
+        const payload: unknown = await response.json();
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(payload)) throw new Error('La respuesta de ubicaciones no es válida.');
+        const location = matchLocationCandidate(candidate, payload.filter(isLocationSuggestion));
+        if (!location) continue;
+        if (controller.signal.aborted) return;
+
+        setLocationSelectionCommand({
+          revision: ++locationSelectionRevision.current,
+          location,
+        });
+        applyLocationChange(location);
+        setLocationLookupFeedback({
+          message: `Ubicación seleccionada automáticamente: ${location.name}.`,
+          isError: false,
+        });
+        return;
+      }
+
+      if (!controller.signal.aborted) {
+        setLocationLookupFeedback({
+          message: 'No encontramos una ubicación conocida para este pin. Selecciónala manualmente.',
+          isError: false,
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError')) {
+        setLocationLookupFeedback({
+          message: 'No se pudo asociar el pin a una ubicación. Selecciónala manualmente.',
+          isError: true,
+        });
+      }
+    } finally {
+      if (locationLookupController.current === controller) locationLookupController.current = null;
+    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -298,6 +427,8 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
           property_type: selectedSpaceType.apiValue,
           description: values.description.trim(),
           address: values.address.trim(),
+          latitude: coordinates?.latitude ?? null,
+          longitude: coordinates?.longitude ?? null,
           price: Number(values.price),
           ...typeAttributes,
           area: Number(values.surface),
@@ -654,10 +785,20 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
               <div className="property-form__field property-form__field--full">
                 <LocationSearchBar
                   onLocationChange={handleLocationChange}
+                  onSearchInput={handleLocationSearchInput}
+                  selectionCommand={locationSelectionCommand}
                   ariaInvalid={Boolean(visibleError('locationId'))}
                   ariaDescribedBy={visibleError('locationId') ? 'property-location-error' : undefined}
                   onBlur={() => setTouched((current) => ({ ...current, locationId: true }))}
                 />
+                {locationLookupFeedback && (
+                  <p
+                    className={`location-search__status${locationLookupFeedback.isError ? ' location-search__status--error' : ''}`}
+                    role={locationLookupFeedback.isError ? 'alert' : 'status'}
+                  >
+                    {locationLookupFeedback.message}
+                  </p>
+                )}
                 {visibleError('locationId') && (
                   <p id="property-location-error" className="property-form__error">
                     {visibleError('locationId')}
@@ -666,25 +807,16 @@ function CreatePropertyPage({ onNavigate = navigateTo }: CreatePropertyPageProps
               </div>
 
               <div className="property-form__field property-form__field--full">
-                <label htmlFor="property-address">Dirección</label>
-                <input
-                  id="property-address"
-                  name="address"
-                  type="text"
-                  autoComplete="street-address"
-                  maxLength={160}
-                  value={values.address}
-                  aria-required="true"
-                  aria-invalid={Boolean(visibleError('address'))}
-                  aria-describedby={visibleError('address') ? 'property-address-error' : undefined}
-                  onChange={handleChange('address')}
-                  onBlur={() => setTouched((current) => ({ ...current, address: true }))}
+                <PropertyAddressPinPicker
+                  inputId="property-address"
+                  address={values.address}
+                  coordinates={coordinates}
+                  addressError={visibleError('address')}
+                  addressDescribedBy={visibleError('address') ? 'property-address-error' : undefined}
+                  onAddressChange={handleAddressChange}
+                  onCoordinatesChange={setCoordinates}
+                  onLocationCandidates={(candidates) => void handlePinLocationCandidates(candidates)}
                 />
-                {visibleError('address') && (
-                  <p id="property-address-error" className="property-form__error">
-                    {visibleError('address')}
-                  </p>
-                )}
               </div>
 
               <div className="property-form__field property-form__field--full">
