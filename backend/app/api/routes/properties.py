@@ -541,9 +541,19 @@ def list_map_pins(
     min_lng: float,
     max_lng: float,
     zoom: Annotated[int | None, Query(ge=0, le=22)] = None,
+    location_id: int | None = Query(default=None, ge=1, le=2_147_483_647),
+    operation_type: OperationType | None = None,
+    property_types: Annotated[list[PropertyType] | None, Query()] = None,
+    min_price: Annotated[float | None, Query(ge=0)] = None,
+    max_price: Annotated[float | None, Query(ge=0)] = None,
+    min_rooms: Annotated[int | None, Query(ge=0, le=50)] = None,
+    min_surface: Annotated[int | None, Query(ge=0)] = None,
+    max_surface: Annotated[int | None, Query(ge=0)] = None,
 ) -> MapPinCollection:
-    """Devuelve los pines de los anuncios activos dentro de los límites del mapa."""
+    """Devuelve los pines que cumplen los filtros dentro de los límites del mapa."""
     validate_bounds(min_lng, min_lat, max_lng, max_lat)
+    check_range("El precio mínimo no puede ser mayor que el máximo", min_price, max_price)
+    check_range("La superficie mínima no puede ser mayor que la máxima", min_surface, max_surface)
     # Se valida zoom para el cliente. El agrupamiento por nivel de zoom queda pendiente.
     cover_url = (
         select(PropertyImage.url)
@@ -566,9 +576,25 @@ def list_map_pins(
             Property.latitude.between(min_lat, max_lat),
             Property.longitude.between(min_lng, max_lng),
         )
-        .order_by(Property.id)
-        .limit(MAX_PINS)
     )
+    if location_id is not None:
+        query = query.where(in_location(location_id))
+    if operation_type is not None:
+        query = query.where(Property.operation_type == operation_type)
+    if property_types:
+        query = query.where(Property.property_type.in_(set(property_types)))
+    if min_price is not None:
+        query = query.where(Property.price >= min_price)
+    if max_price is not None:
+        query = query.where(Property.price <= max_price)
+    if min_rooms is not None:
+        query = query.where(Property.bedrooms >= min_rooms)
+    if min_surface is not None:
+        query = query.where(Property.area >= min_surface)
+    if max_surface is not None:
+        query = query.where(Property.area <= max_surface)
+    query = query.order_by(Property.id).limit(MAX_PINS)
+
     return MapPinCollection(
         features=[
             MapPinFeature(

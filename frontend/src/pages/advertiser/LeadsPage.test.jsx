@@ -18,7 +18,7 @@ const lead = (overrides = {}) => ({
   ...overrides,
 });
 
-function fakeApi({ items = [lead()], failRead = false } = {}) {
+function fakeApi({ items = [lead()], failRead = false, failDelete = false } = {}) {
   const calls = [];
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
     const method = init.method ?? 'GET';
@@ -40,6 +40,7 @@ function fakeApi({ items = [lead()], failRead = false } = {}) {
         unread_count: filtered.filter((item) => !item.is_read).length,
       });
     }
+    if (method === 'DELETE') return failDelete ? json({}, 500) : { ok: true, status: 204 };
     if (method === 'PATCH') return failRead ? json({}, 500) : json({ ...items[0], is_read: true });
     return json({}, 404);
   }));
@@ -107,6 +108,27 @@ describe('LeadsPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo marcar');
     expect(screen.getByText('Nueva')).toBeInTheDocument();
+  });
+
+  it('deletes a lead and updates the unread count', async () => {
+    const calls = fakeApi();
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar solicitud de Laura Gómez' }));
+
+    await waitFor(() => expect(screen.queryByText('Laura Gómez')).not.toBeInTheDocument());
+    expect(calls).toContainEqual({ url: '/api/v1/advertiser/leads/1', method: 'DELETE' });
+    expect(screen.queryByText('1 sin leer')).not.toBeInTheDocument();
+  });
+
+  it('keeps the lead visible and reports an error if deletion fails', async () => {
+    fakeApi({ failDelete: true });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar solicitud de Laura Gómez' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo eliminar la solicitud');
+    expect(screen.getByText('Laura Gómez')).toBeInTheDocument();
   });
 
   it('shows an empty state when there are no leads', async () => {

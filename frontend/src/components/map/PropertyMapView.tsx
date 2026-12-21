@@ -31,6 +31,11 @@ const MAP_PINS_ENDPOINT = '/api/v1/properties/map-pins';
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
+type PropertyMapViewProps = {
+  locationId?: string | null;
+  filterQuery?: string;
+};
+
 function isClusterProperties(
   properties: MapPinProperties | ClusterProperties,
 ): properties is ClusterProperties {
@@ -152,7 +157,7 @@ function PropertyMapMarkers({
   });
 }
 
-function PropertyMapView() {
+function PropertyMapView({ locationId = null, filterQuery = '' }: PropertyMapViewProps) {
   const [pins, setPins] = useState<MapPin[]>([]);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -173,6 +178,8 @@ function PropertyMapView() {
       max_lat: String(bounds[3]),
       zoom: String(Math.max(0, Math.min(22, Math.round(zoom)))),
     });
+    if (locationId) params.set('location_id', locationId);
+    new URLSearchParams(filterQuery).forEach((value, name) => params.append(name, value));
 
     try {
       const response = await fetch(`${MAP_PINS_ENDPOINT}?${params}`, { signal: controller.signal });
@@ -188,7 +195,7 @@ function PropertyMapView() {
     } finally {
       if (!controller.signal.aborted) setIsLoading(false);
     }
-  }, []);
+  }, [filterQuery, locationId]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 

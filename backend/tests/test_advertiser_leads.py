@@ -125,9 +125,30 @@ def test_cannot_read_leads_of_other_advertisers(
     assert client.patch(f"{LEADS}/999999999/read", headers=auth(owner)).status_code == 404
 
 
+def test_delete_my_lead(client: TestClient, owner, inbox) -> None:  # noqa: F811
+    response = client.delete(f"{LEADS}/{inbox['ana'].id}", headers=auth(owner))
+
+    assert response.status_code == 204
+    page = client.get(LEADS, headers=auth(owner)).json()
+    assert [item["sender_name"] for item in page["items"]] == ["Carla", "Berta"]
+    assert (page["total"], page["unread_count"]) == (2, 1)
+
+
+def test_cannot_delete_leads_of_other_advertisers(
+    client: TestClient,  # noqa: F811
+    owner,
+    inbox,
+) -> None:
+    response = client.delete(f"{LEADS}/{inbox['ajena'].id}", headers=auth(owner))
+
+    assert response.status_code == 404
+    assert client.delete(f"{LEADS}/999999999", headers=auth(owner)).status_code == 404
+
+
 def test_requires_login(client: TestClient) -> None:  # noqa: F811
     assert client.get(LEADS).status_code == 401
     assert client.patch(f"{LEADS}/1/read").status_code == 401
+    assert client.delete(f"{LEADS}/1").status_code == 401
 
 
 def test_rejects_invalid_pagination(client: TestClient, owner) -> None:  # noqa: F811

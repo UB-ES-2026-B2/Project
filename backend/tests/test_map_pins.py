@@ -114,6 +114,58 @@ def test_picks_first_photo_then_falls_back_to_image_url(
     } == {with_photos.id: cover, with_fallback.id: fallback, without_photos.id: None}
 
 
+def test_filters_pins_by_catalog_filters(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+) -> None:
+    matching = make_property(
+        db,
+        operation_type="sale",
+        property_type="flat",
+        price=250000,
+        bedrooms=2,
+        area=70,
+    )
+    make_property(
+        db,
+        title="Casa de alquiler",
+        operation_type="rent",
+        property_type="house",
+        price=400000,
+        bedrooms=3,
+        area=100,
+    )
+
+    features = get_pins(
+        client,
+        operation_type="sale",
+        property_types="flat",
+        min_price=200000,
+        max_price=300000,
+        min_rooms=2,
+        min_surface=60,
+        max_surface=80,
+    )["features"]
+
+    assert [feature["properties"]["id"] for feature in features] == [matching.id]
+
+
+def test_filters_pins_by_location_and_rejects_inverted_ranges(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+) -> None:
+    city, neighborhood = make_area(db)
+    matching = make_property(db, neighborhood_id=neighborhood.id)
+    make_property(db, title="Fuera de la ciudad", neighborhood_id=None)
+
+    features = get_pins(client, location_id=city.id)["features"]
+    assert [feature["properties"]["id"] for feature in features] == [matching.id]
+    assert client.get(
+        MAP_PINS,
+        params=BOUNDS | {"min_price": 300000, "max_price": 200000},
+    ).status_code == 422
+
+
 def test_requires_all_four_bounds(client: TestClient) -> None:  # noqa: F811
     params = {name: value for name, value in BOUNDS.items() if name != "min_lat"}
     response = client.get(MAP_PINS, params=params)
