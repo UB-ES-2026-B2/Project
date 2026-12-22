@@ -4,6 +4,7 @@ import L from 'leaflet';
 import Supercluster from 'supercluster';
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
 import MapPropertyPopup from './MapPropertyPopup';
+import MapBreadcrumbs from '../navigation/MapBreadcrumbs';
 import useMapBoundsSync, { type MapBounds } from '../../hooks/useMapBoundsSync';
 import 'leaflet/dist/leaflet.css';
 import './PropertyMapView.css';
@@ -43,6 +44,8 @@ type PropertyMapViewProps = {
   /** US 3.2.2: inmueble resaltado a la vez en el listado y en el mapa. */
   hoveredPropertyId?: string | null;
   onHoverProperty?: (propertyId: string | null) => void;
+  /** US 3.3.2: migas de pan de la zona visible sobre el mapa. */
+  showBreadcrumbs?: boolean;
 };
 
 function isClusterProperties(
@@ -192,6 +195,7 @@ function PropertyMapView({
   onBoundsChange,
   hoveredPropertyId = null,
   onHoverProperty,
+  showBreadcrumbs = false,
 }: PropertyMapViewProps) {
   const [pins, setPins] = useState<MapPin[]>([]);
   const [viewport, setViewport] = useState<Viewport | null>(null);
@@ -276,6 +280,7 @@ function PropertyMapView({
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
           <MapViewport onViewportChange={handleViewportChange} />
+          {showBreadcrumbs && <MapBreadcrumbs />}
           {viewport && (
             <PropertyMapMarkers
               clusters={clusters}

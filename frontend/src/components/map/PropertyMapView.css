@@ -278,3 +278,57 @@
   outline: 2px solid #1d4ed8;
   transform: scale(1.1);
 }
+
+/* US 3.3.2: migas de pan de la zona visible, sobre el mapa y a la derecha del zoom */
+.map-breadcrumbs {
+  position: absolute;
+  z-index: 1000;
+  top: 10px;
+  left: 54px;
+  max-width: calc(100% - 64px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 2px 10px rgb(20 29 24 / 16%);
+  font-size: 13px;
+}
+
+.map-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-breadcrumbs li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-breadcrumbs button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #147b55;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-breadcrumbs button:hover,
+.map-breadcrumbs button:focus-visible {
+  text-decoration: underline;
+}
+
+.map-breadcrumbs [aria-current] {
+  color: #1d2923;
+  font-weight: 700;
+}
+
+.map-breadcrumbs__sep {
+  color: #788079;
+}
