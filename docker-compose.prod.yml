@@ -1,6 +1,7 @@
 # Staging y producción en la EC2. Un proyecto de Compose por entorno, cada uno con su
 # Postgres, su volumen y su puerto. No se usa a mano: lo lanza infra/ec2/deploy.sh,
-# que exporta APP_ENV, API_PORT, API_IMAGE, POSTGRES_PASSWORD y SECRET_KEY (de SSM).
+# que exporta APP_ENV, API_PORT, API_IMAGE, POSTGRES_PASSWORD, SECRET_KEY, MAIL_FROM y
+# PUBLIC_BASE_URL (de SSM).
 #   prod    -> es-b2-prod,    puerto 8000
 #   staging -> es-b2-staging, puerto 8001
 
@@ -48,6 +49,9 @@ services:
       MEDIA_BASE_URL: /media
       AWS_REGION: eu-west-1
       SECRET_KEY: ${SECRET_KEY:?}
+      # Avisos por correo con SES; vacío = no se envían.
+      MAIL_FROM: ${MAIL_FROM:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5173}
     ports:
       - "${API_PORT:?}:8000"
     logging: *logging
