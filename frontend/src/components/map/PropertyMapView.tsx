@@ -4,6 +4,7 @@ import L from 'leaflet';
 import Supercluster from 'supercluster';
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
 import MapPropertyPopup from './MapPropertyPopup';
+import useMapBoundsSync, { type MapBounds } from '../../hooks/useMapBoundsSync';
 import 'leaflet/dist/leaflet.css';
 import './PropertyMapView.css';
 
@@ -37,6 +38,11 @@ type PropertyMapViewProps = {
   filterQuery?: string;
   isAuthenticated?: boolean;
   onRequireAuth?: () => void;
+  /** US 3.2.2: límites visibles tras mover el mapa (con debounce), para filtrar el listado. */
+  onBoundsChange?: (bounds: MapBounds) => void;
+  /** US 3.2.2: inmueble resaltado a la vez en el listado y en el mapa. */
+  hoveredPropertyId?: string | null;
+  onHoverProperty?: (propertyId: string | null) => void;
 };
 
 function isClusterProperties(
@@ -73,9 +79,9 @@ function formatPrice(price: number) {
   return `${price.toLocaleString('es-ES')} €`;
 }
 
-function priceIcon(price: number) {
+function priceIcon(price: number, isActive = false) {
   return L.divIcon({
-    className: 'property-map__price-marker',
+    className: `property-map__price-marker${isActive ? ' is-active' : ''}`,
     html: `<span>${formatPrice(price)}</span>`,
     iconSize: [72, 30],
     iconAnchor: [0, 16],
@@ -95,23 +101,26 @@ function clusterIcon(count: number) {
 function MapViewport({
   onViewportChange,
 }: {
-  onViewportChange: (bounds: Bounds, zoom: number) => void;
+  onViewportChange: (bounds: Bounds, zoom: number, userMoved: boolean) => void;
 }) {
   const map = useMap();
 
   useEffect(() => {
-    const updateViewport = () => {
+    const updateViewport = (userMoved: boolean) => {
       const bounds = map.getBounds();
       onViewportChange(
         [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
         map.getZoom(),
+        userMoved,
       );
     };
+    // El encuadre inicial no filtra el listado; solo lo hace un movimiento posterior.
+    const onMoveEnd = () => updateViewport(true);
 
-    updateViewport();
-    map.on('moveend', updateViewport);
+    updateViewport(false);
+    map.on('moveend', onMoveEnd);
     return () => {
-      map.off('moveend', updateViewport);
+      map.off('moveend', onMoveEnd);
     };
   }, [map, onViewportChange]);
 
@@ -122,10 +131,14 @@ function PropertyMapMarkers({
   clusters,
   index,
   onSelectProperty,
+  hoveredPropertyId = null,
+  onHoverProperty,
 }: {
   clusters: ClusterItem[];
   index: Supercluster<MapPinProperties, object>;
   onSelectProperty: (propertyId: string | null) => void;
+  hoveredPropertyId?: string | null;
+  onHoverProperty?: (propertyId: string | null) => void;
 }) {
   const map = useMap();
 
@@ -153,14 +166,18 @@ function PropertyMapMarkers({
     }
 
     const propertyId = String(item.properties.id);
+    const isActive = propertyId === hoveredPropertyId;
     return (
       <Marker
         key={`property-${item.properties.id}`}
         position={position}
-        icon={priceIcon(item.properties.price)}
+        icon={priceIcon(item.properties.price, isActive)}
+        zIndexOffset={isActive ? 1000 : 0}
         title={`${item.properties.title}: ${formatPrice(item.properties.price)}`}
         eventHandlers={{
           click: () => onSelectProperty(propertyId),
+          mouseover: () => onHoverProperty?.(propertyId),
+          mouseout: () => onHoverProperty?.(null),
         }}
       />
     );
@@ -172,6 +189,9 @@ function PropertyMapView({
   filterQuery = '',
   isAuthenticated = false,
   onRequireAuth,
+  onBoundsChange,
+  hoveredPropertyId = null,
+  onHoverProperty,
 }: PropertyMapViewProps) {
   const [pins, setPins] = useState<MapPin[]>([]);
   const [viewport, setViewport] = useState<Viewport | null>(null);
@@ -215,10 +235,13 @@ function PropertyMapView({
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
-  const handleViewportChange = useCallback((bounds: Bounds, zoom: number) => {
+  const syncBounds = useMapBoundsSync(onBoundsChange);
+
+  const handleViewportChange = useCallback((bounds: Bounds, zoom: number, userMoved: boolean) => {
     setViewport({ bounds, zoom });
     void loadPins(bounds, zoom);
-  }, [loadPins]);
+    if (userMoved) syncBounds(bounds);
+  }, [loadPins, syncBounds]);
 
   const index = useMemo(
     () => new Supercluster<MapPinProperties, object>({ radius: 60, maxZoom: 18 }).load(pins),
@@ -258,6 +281,8 @@ function PropertyMapView({
               clusters={clusters}
               index={index}
               onSelectProperty={setSelectedPropertyId}
+              hoveredPropertyId={hoveredPropertyId}
+              onHoverProperty={onHoverProperty}
             />
           )}
         </MapContainer>
