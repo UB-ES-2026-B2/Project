@@ -48,8 +48,10 @@ function useProperties(locationId = null, operationTypeOrLimit = null, propertyT
   const [result, setResult] = useState({ url: null, properties: [] });
 
   useEffect(() => {
+    // US 3.2.2: si el mapa se mueve otra vez antes de que llegue la respuesta, se cancela la petición anterior.
+    const controller = new AbortController();
     let cancelled = false;
-    fetch(url)
+    fetch(url, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error('No se pudo cargar el catálogo');
         return response.json();
@@ -63,6 +65,7 @@ function useProperties(locationId = null, operationTypeOrLimit = null, propertyT
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [url]);
 
