@@ -12,13 +12,13 @@ const STEPS = [
     title: 'Guarda tus favoritos',
     text: 'Inicia sesión para guardar los inmuebles que más te gusten, compararlos con calma y seguir cualquier bajada de precio.',
     image: '/assets/how-step-2.jpg',
-    alt: 'Rincón de lectura soleado en un piso de Barcelona junto a un balcón',
+    alt: 'Salón luminoso de un piso con balcón, decoración natural y acabados cuidados',
   },
   {
     title: 'Da el siguiente paso',
     text: 'Revisa cada ficha con sus fotos al detalle, contacta con el anunciante o publica tus propios espacios en minutos.',
     image: '/assets/how-step-3.jpg',
-    alt: 'Entrada minimalista abierta a un salón luminoso y terraza en Barcelona',
+    alt: 'Oficina moderna y luminosa con mesa de reuniones y grandes ventanales',
     alignBottom: true,
   },
 ];

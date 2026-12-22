@@ -47,6 +47,7 @@ function LeadsPage() {
   const [page, setPage] = useState<LeadPage | null>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [deletingIds, setDeletingIds] = useState<Set<number>>(() => new Set());
   const url = leadsUrl(propertyId, onlyUnread);
 
   useEffect(() => {
@@ -100,6 +101,29 @@ function LeadsPage() {
       setPage(previous);
       setError('No se pudo marcar la solicitud como leída.');
     }
+  };
+
+  const deleteLead = async (lead: AdvertiserLead) => {
+    setDeletingIds((current) => new Set(current).add(lead.id));
+    const response = await apiFetch(`/api/v1/advertiser/leads/${lead.id}`, {
+      method: 'DELETE',
+    }).catch(() => null);
+    if (response?.ok) {
+      setPage((current) => current && ({
+        ...current,
+        items: current.items.filter((item) => item.id !== lead.id),
+        total: Math.max(current.total - 1, 0),
+        unread_count: lead.is_read ? current.unread_count : Math.max(current.unread_count - 1, 0),
+      }));
+      setError('');
+    } else {
+      setError('No se pudo eliminar la solicitud.');
+    }
+    setDeletingIds((current) => {
+      const next = new Set(current);
+      next.delete(lead.id);
+      return next;
+    });
   };
 
   const isLoading = loadedUrl !== url;
@@ -168,6 +192,26 @@ function LeadsPage() {
                     </button>
                   )}
                 </div>
+                <button
+                  type="button"
+                  className="lead-card__delete"
+                  aria-label={`Eliminar solicitud de ${lead.sender_name}`}
+                  title="Eliminar solicitud"
+                  disabled={deletingIds.has(lead.id)}
+                  onClick={() => void deleteLead(lead)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
+                  </svg>
+                </button>
               </li>
             ))}
           </ul>

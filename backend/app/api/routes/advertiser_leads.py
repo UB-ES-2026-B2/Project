@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -115,3 +115,27 @@ def mark_as_read(lead_id: LeadId, user: CurrentUser, db: DbSession) -> Advertise
     db.commit()
     db.refresh(lead)
     return to_response(lead, title)
+
+
+@router.delete(
+    "/{lead_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses={
+        **AUTH_RESPONSES,
+        204: {"description": "Solicitud eliminada"},
+        404: {"description": NOT_FOUND},
+    },
+)
+def delete_lead(lead_id: LeadId, user: CurrentUser, db: DbSession) -> Response:
+    """Elimina una solicitud de los anuncios del usuario. Una solicitud ajena responde 404."""
+    lead = db.scalar(
+        select(Lead)
+        .join(Property, Property.id == Lead.property_id)
+        .where(Lead.id == lead_id, Property.owner_id == user.id)
+    )
+    if lead is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND)
+    db.delete(lead)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -19,11 +19,16 @@ function CatalogPage() {
   const [location, setLocation] = useState<LocationSuggestion | null>(null);
   const [searchParams] = useSearchParams();
   const filters = readCatalogFilters(searchParams);
+  const numericFilters = readNumericFilters(searchParams);
+  const mapFilterParams = new URLSearchParams();
+  if (filters.operationType) mapFilterParams.set('operation_type', filters.operationType);
+  filters.propertyTypes.forEach((propertyType) => mapFilterParams.append('property_types', propertyType));
+  Object.entries(numericFilters).forEach(([name, value]) => mapFilterParams.set(name, value));
   const { properties: rawProperties, isLoading } = useProperties(
     location?.id ?? null,
     filters.operationType,
     filters.propertyTypes,
-    { sort: readSort(searchParams), ...readNumericFilters(searchParams) },
+    { sort: readSort(searchParams), ...numericFilters },
   );
   const properties = rawProperties as Property[];
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -116,6 +121,8 @@ function CatalogPage() {
 
           <aside className="catalog-map-pane" aria-label="Mapa de inmuebles">
             <PropertyMapView
+              locationId={location?.id ?? null}
+              filterQuery={mapFilterParams.toString()}
               isAuthenticated={isAuthenticated}
               onRequireAuth={() => setIsAuthModalOpen(true)}
             />
