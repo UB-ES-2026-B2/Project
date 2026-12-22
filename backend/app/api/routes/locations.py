@@ -15,13 +15,13 @@ router = APIRouter(prefix="/v1/locations", tags=["locations"])
 DbSession = Annotated[Session, Depends(get_db)]
 
 MIN_QUERY_LENGTH = 3
-MAX_SUGGESTIONS = 10
+MAX_SUGGESTIONS = 50
 
 
 class LocationSuggestion(BaseModel):
     id: str
     name: str
-    type: Literal["city", "neighborhood", "postal_code"]
+    type: Literal["city", "district", "neighborhood", "postal_code"]
 
 
 TerritoryLevel = Literal["region", "province", "municipality", "neighborhood"]
@@ -125,7 +125,7 @@ def suggest_locations(
     db: DbSession,
     q: str = Query(max_length=100, description="Texto que escribe el usuario"),
 ) -> list[LocationSuggestion]:
-    """Hasta 10 ubicaciones que contienen `q`, primero las que empiezan por `q`.
+    """Hasta 50 ubicaciones que contienen `q`, primero las que empiezan por `q`.
 
     Con menos de 3 caracteres devuelve una lista vacía: el buscador llama mientras se escribe.
     """
