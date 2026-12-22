@@ -106,4 +106,28 @@ describe('LocationSearchBar', () => {
     expect(window.location.search).toBe('');
     expect(onLocationChange).toHaveBeenLastCalledWith(null);
   });
+
+  it('applies programmatic selection commands and leaves later manual typing untouched', () => {
+    const selectionCommand = {
+      revision: 1,
+      location: { id: 'loc-bcn', name: 'Barcelona', type: 'city' },
+    };
+    const { rerender } = render(<LocationSearchBar selectionCommand={selectionCommand} />);
+    const input = getInput();
+
+    expect(input).toHaveValue('Barcelona');
+    expect(window.location.search).toBe('?location=barcelona');
+
+    fireEvent.change(input, { target: { value: 'Barceloneta' } });
+    expect(input).toHaveValue('Barceloneta');
+
+    rerender(
+      <LocationSearchBar
+        selectionCommand={{ revision: 2, location: null }}
+      />,
+    );
+
+    expect(getInput()).toHaveValue('');
+    expect(window.location.search).toBe('');
+  });
 });

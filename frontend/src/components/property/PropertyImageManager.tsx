@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react';
 import { apiFetch } from '../../api/client';
 
 /** Foto tal y como la devuelve `GET /api/v1/properties/{id}/images`. */
@@ -12,11 +19,14 @@ type UploadUrlResponse = {
 
 type PropertyImageManagerProps = {
   propertyId: number | string;
+  initialFiles?: File[];
+  onInitialFilesUploaded?: (success: boolean) => void;
 };
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_IMAGES = 20;
+const NO_INITIAL_FILES: File[] = [];
 
 /** Devuelve el motivo por el que no se puede subir el fichero, o null si es válido. */
 export function fileError(file: File): string | null {
@@ -31,28 +41,20 @@ export function fileError(file: File): string | null {
  * Gestor de fotos de un anuncio (US 6.2.2): subida directa a S3 con URL prefirmada,
  * portada, orden y borrado. La primera foto es la portada del anuncio.
  */
-function PropertyImageManager({ propertyId }: PropertyImageManagerProps) {
+function PropertyImageManager({
+  propertyId,
+  initialFiles = NO_INITIAL_FILES,
+  onInitialFilesUploaded,
+}: PropertyImageManagerProps) {
   const base = `/api/v1/properties/${encodeURIComponent(String(propertyId))}/images`;
   const inputRef = useRef<HTMLInputElement>(null);
+  const initialFilesProcessed = useRef(false);
   const [images, setImages] = useState<PropertyImage[]>([]);
   const [uploading, setUploading] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(base)
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data: PropertyImage[]) => {
-        if (!cancelled) setImages(data);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [base]);
-
-  const uploadOne = async (file: File): Promise<PropertyImage> => {
+  const uploadOne = useCallback(async (file: File): Promise<PropertyImage> => {
     const response = await apiFetch(`${base}/upload-url`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -75,9 +77,9 @@ function PropertyImageManager({ propertyId }: PropertyImageManagerProps) {
       throw new Error(`${file.name}: no se pudo subir la foto.`);
     }
     return image;
-  };
+  }, [base]);
 
-  const addFiles = async (files: File[]) => {
+  const addFiles = useCallback(async (files: File[]): Promise<boolean> => {
     const problems: string[] = [];
     const valid = files.filter((file) => {
       const problem = fileError(file);
@@ -85,20 +87,46 @@ function PropertyImageManager({ propertyId }: PropertyImageManagerProps) {
       return !problem;
     });
     setErrors(problems);
-    if (valid.length === 0) return;
+    if (valid.length === 0) return problems.length === 0;
 
     setUploading((count) => count + valid.length);
+    let successful = problems.length === 0;
     for (const file of valid) {
       try {
         const image = await uploadOne(file);
         setImages((current) => [...current, image]);
       } catch (error) {
+        successful = false;
         setErrors((current) => [...current, (error as Error).message]);
       } finally {
         setUploading((count) => count - 1);
       }
     }
-  };
+    return successful;
+  }, [uploadOne]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadImages = async () => {
+      let existing: PropertyImage[] = [];
+      try {
+        const response = await fetch(base);
+        if (response.ok) existing = await response.json();
+      } catch {
+        // Keep the uploader available if loading the current gallery fails.
+      }
+      if (cancelled) return;
+      setImages(existing);
+      if (initialFiles.length > 0 && !initialFilesProcessed.current) {
+        initialFilesProcessed.current = true;
+        void addFiles(initialFiles).then((success) => onInitialFilesUploaded?.(success));
+      }
+    };
+    void loadImages();
+    return () => {
+      cancelled = true;
+    };
+  }, [addFiles, base, initialFiles, onInitialFilesUploaded]);
 
   const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);

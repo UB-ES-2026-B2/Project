@@ -27,6 +27,9 @@ async function publishProperty(page) {
   await page.goto('/publicar');
   await page.locator('#property-operation').selectOption('alquiler');
   await page.locator('#property-space-type').selectOption('piso');
+  await page.locator('#property-bedrooms').fill('2');
+  await page.locator('#property-bathrooms').fill('1');
+  await page.locator('#property-floor').selectOption('2');
   await page.locator('#property-price').fill('1200');
   await page.locator('#property-surface').fill('70');
   await page.getByRole('combobox', { name: /buscar por ubicación/i }).fill('Barcelona');

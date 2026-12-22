@@ -98,6 +98,9 @@ test('un usuario autenticado puede publicar un inmueble', async ({
   // Seleccionamos el tipo de operación y de inmueble
   await page.locator('#property-operation').selectOption('venta');
   await page.locator('#property-space-type').selectOption('piso');
+  await page.locator('#property-bedrooms').fill('2');
+  await page.locator('#property-bathrooms').fill('1');
+  await page.locator('#property-floor').selectOption('2');
 
   // Completamos los datos del inmueble
   await page.locator('#property-price').fill('250000');
@@ -127,8 +130,9 @@ test('un usuario autenticado puede publicar un inmueble', async ({
     description: 'Piso luminoso de dos habitaciones con terraza.',
     address: 'Carrer de prova 10',
     price: 250000,
-    bedrooms: 0,
-    bathrooms: 0,
+    bedrooms: 2,
+    bathrooms: 1,
+    floor: '2',
     area: 85,
     image_url: null,
   });
@@ -140,15 +144,60 @@ test('un usuario autenticado puede publicar un inmueble', async ({
   ).toContainText('Tu anuncio se ha publicado correctamente.');
 });
 
+test('un usuario autenticado puede publicar un garaje con sus atributos', async ({
+  page,
+  request,
+}) => {
+  const user = createTestUser();
+
+  await registerUser(request, user);
+  await loginThroughUI(page, user);
+  await page.goto('/publicar');
+
+  await page.locator('#property-operation').selectOption('venta');
+  await page.locator('#property-space-type').selectOption('garaje');
+  await page.locator('#property-parking-spaces').fill('2');
+  await page.locator('#property-garage-level').selectOption('basement_1');
+  await page.locator('#property-price').fill('25000');
+  await page.locator('#property-surface').fill('20');
+  await page.getByRole('combobox', { name: /buscar por ubicación/i }).fill('Barcelona');
+  await page.getByRole('option', { name: /Barcelona/ }).click();
+  await page.locator('#property-address').fill('Carrer de prova 12');
+  await page.locator('#property-description').fill('Plaza amplia en sótano.');
+
+  const publishResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/v1/properties') &&
+    response.request().method() === 'POST'
+  );
+  await page.getByRole('button', { name: /publicar anuncio/i }).click();
+  const publishResponse = await publishResponsePromise;
+
+  expect(publishResponse.status()).toBe(201);
+  expect(publishResponse.request().postDataJSON()).toMatchObject({
+    property_type: 'garage',
+    parking_spaces: 2,
+    garage_level: 'basement_1',
+    area: 20,
+  });
+  expect(publishResponse.request().postDataJSON()).not.toHaveProperty('bedrooms');
+  expect(publishResponse.request().postDataJSON()).not.toHaveProperty('bathrooms');
+  await expect(page.getByRole('status')).toContainText(
+    'Tu anuncio se ha publicado correctamente.',
+  );
+});
+
 // TEST 4: Visualización del catálogo de inmuebles
 test('un visitante puede ver el catálogo de inmuebles', async ({ page }) => {
+  await page.goto('/');
+
   const propertiesResponsePromise = page.waitForResponse((response) =>
     response.url().includes('/api/v1/properties') &&
     response.request().method() === 'GET'
   );
 
-  await page.goto('/');
+  await page.getByRole('button', { name: 'Buscar' }).click();
 
+  await expect(page).toHaveURL(/\/anuncios/);
   await expect(
     page.getByRole('heading', { name: /anuncios destacados/i })
   ).toBeVisible();
@@ -179,6 +228,9 @@ async function publishPropertyThroughUI(page) {
 
   await page.locator('#property-operation').selectOption('venta');
   await page.locator('#property-space-type').selectOption('piso');
+  await page.locator('#property-bedrooms').fill('2');
+  await page.locator('#property-bathrooms').fill('1');
+  await page.locator('#property-floor').selectOption('2');
   await page.locator('#property-price').fill('250000');
   await page.locator('#property-surface').fill('85');
 
@@ -251,7 +303,7 @@ test('un visitante puede ver el detalle de un inmueble', async ({
 test('un visitante puede combinar filtros de operación y tipología', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/anuncios');
 
   await expect(
     page.getByRole('heading', { name: /anuncios destacados/i })
@@ -339,7 +391,7 @@ test('un usuario puede gestionar sus inmuebles favoritos', async ({
   ).toBeVisible();
 
   // Volvemos al catálogo
-  await page.goto('/');
+  await page.goto('/anuncios');
 
   // Localizamos la tarjeta mediante el enlace del ID publicado.
   const propertyLink = page.locator(`a[href="/inmueble/${propertyId}"]`);

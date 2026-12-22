@@ -1,9 +1,9 @@
 import { useAuth } from '../../src/context/AuthContext.tsx';
 
 const FOOTER_LINKS = [
-  { href: '#destacados', label: 'Anuncios' },
-  { href: '#tipos', label: 'Tipos de espacio' },
-  { href: '#como-funciona', label: 'Cómo funciona' },
+  { href: '/anuncios', label: 'Anuncios' },
+  { href: '/#tipos', label: 'Tipos de espacio' },
+  { href: '/#como-funciona', label: 'Cómo funciona' },
 ];
 
 function SiteFooter() {

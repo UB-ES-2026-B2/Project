@@ -1,7 +1,8 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { propertiesUrl } from '../../components/catalog/useProperties.js';
 import useDebouncedValue from './useDebouncedValue.ts';
+import useRevealOnScroll from './useRevealOnScroll.ts';
 import useSearchParams from './useSearchParams.ts';
 
 describe('useDebouncedValue', () => {
@@ -77,5 +78,37 @@ describe('propertiesUrl', () => {
     expect(propertiesUrl(null, 'sale', ['flat', 'office'])).toBe(
       '/api/v1/properties?page=1&limit=12&operation_type=sale&property_types=flat&property_types=office',
     );
+  });
+});
+
+describe('useRevealOnScroll', () => {
+  const originalObserver = globalThis.IntersectionObserver;
+
+  afterEach(() => {
+    globalThis.IntersectionObserver = originalObserver;
+  });
+
+  it('reveals when IntersectionObserver reports intersection', () => {
+    let callback;
+    const disconnect = vi.fn();
+    globalThis.IntersectionObserver = vi.fn(function MockObserver(cb) {
+      callback = cb;
+      this.observe = vi.fn();
+      this.disconnect = disconnect;
+    });
+
+    function Probe() {
+      const { ref, isVisible } = useRevealOnScroll();
+      return <section ref={ref} data-visible={String(isVisible)}>Contenido</section>;
+    }
+
+    render(<Probe />);
+    const section = screen.getByText('Contenido');
+    expect(section).toHaveAttribute('data-visible', 'false');
+
+    act(() => callback([{ isIntersecting: true }]));
+
+    expect(section).toHaveAttribute('data-visible', 'true');
+    expect(disconnect).toHaveBeenCalled();
   });
 });

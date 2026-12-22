@@ -13,6 +13,7 @@ API mínima del portal inmobiliario, construida con FastAPI y PostgreSQL/PostGIS
 - `POST` / `DELETE /api/v1/favorites/{property_id}` guarda o quita un favorito y `GET /api/v1/favorites` lista los del usuario (requieren token).
 - `GET /api/v1/locations/suggest?q=...` sugiere ciudades, barrios y códigos postales para el buscador.
 - `GET /api/v1/properties?location_id=...` filtra el catálogo por una de esas ubicaciones.
+- `GET /api/v1/properties?bbox=min_lng,min_lat,max_lng,max_lat` filtra el catálogo por los límites WGS84 del mapa; los bordes se incluyen.
 - La configuración llega por variables de entorno; no se guardan secretos en el código.
 
 La estructura y el alcance del primer vertical están explicados en
@@ -161,3 +162,47 @@ ciudad), las columnas `neighborhood_id` y `postal_code_id` de `properties`, las 
 sus barrios L'Eixample, Gràcia y Sants, y sus códigos postales, y enlaza con ellos los tres
 inmuebles de ejemplo. Los tests de este endpoint necesitan PostgreSQL (SQLite no tiene
 `unaccent` ni `pg_trgm`) e incluyen uno que mide la latencia con 5000 ubicaciones.
+
+## Jerarquía territorial del mapa (US 3.3.1)
+
+`GET /api/v1/locations/hierarchy?lat=41.41&lng=2.15&zoom=13` devuelve los territorios
+que contienen el punto, ordenados de región a barrio. Cada breadcrumb incluye `level`,
+`name` y `bbox` como `[min_lng, min_lat, max_lng, max_lat]`. Si no se indica `zoom`,
+devuelve todos los niveles. Por debajo de 7 muestra región; desde 7, provincia; desde 10,
+municipio; y desde 13, barrio. Puntos sobre el mar o fuera de los territorios sembrados
+devuelven `{"breadcrumbs": []}`.
+
+La tabla independiente `territories` se crea en `012_create_territories`. Cataluña,
+Barcelona (provincia y municipio), Gràcia, L'Eixample y Sants son datos de ejemplo con
+bbox aproximados para la demo, no límites administrativos oficiales.
+
+## Resumen de inmueble para el mapa (US 3.4.1)
+
+`GET /api/v1/properties/{property_id}/summary` devuelve `200` con un resumen ligero:
+
+```json
+{"id": 1, "title": "Ático con terraza", "price": 420000.5, "currency": "EUR", "surface_m2": 110, "rooms": 3, "bathrooms": 2, "thumbnail_url": "https://example.com/portada.jpg", "is_active": true}
+```
+
+`id` es un entero (la clave primaria actual, aunque el ejemplo de Trello usa UUID).
+`surface_m2` corresponde a `area` y `rooms` a `bedrooms`. La miniatura es la primera
+foto ordenada por `position` e `id`; si no hay fotos, se usa `image_url`, o `null` si
+tampoco existe. Un anuncio inactivo responde `200` con `is_active: false`. Un id
+inexistente devuelve `404` con `{"detail": "El inmueble no existe"}`; un id inválido
+(texto, cero, negativo o superior a 2 147 483 647) devuelve `422`.
+## Pines del mapa (US 3.1.1)
+
+`GET /api/v1/properties/map-pins?min_lat=41.37&max_lat=41.41&min_lng=2.13&max_lng=2.18`
+devuelve `200` con un `FeatureCollection` GeoJSON. Incluye hasta 500 anuncios activos
+con coordenadas dentro de los límites, bordes incluidos, ordenados por `id` ascendente.
+Cada `Feature` contiene un `Point` con coordenadas `[longitud, latitud]` y las propiedades
+`id`, `price` (número), `title` y `thumbnail_url`. La miniatura usa la primera foto
+según `position` e `id`, con `image_url` como alternativa y `null` si no hay imagen.
+
+Los cuatro límites son obligatorios. Las latitudes van de −90 a 90 y las longitudes
+de −180 a 180. Cada mínimo debe ser menor o igual que su máximo. `zoom` es un entero
+opcional entre 0 y 22 reservado para el futuro agrupamiento de pines. Los parámetros
+inválidos o los límites ausentes devuelven `422`.
+
+Al publicar o editar un anuncio se pueden enviar `latitude` y `longitude` juntas.
+En una edición, omitir ambas conserva las coordenadas y enviarlas como `null` retira el pin.

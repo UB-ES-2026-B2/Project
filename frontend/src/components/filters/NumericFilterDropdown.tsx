@@ -41,11 +41,29 @@ export function validateNumeric(values: NumericValues): Partial<Record<NumericPa
 
 const EMPTY: NumericValues = { min_price: '', max_price: '', min_rooms: '', min_surface: '', max_surface: '' };
 
+function summarizeNumericFilters(applied: Partial<NumericValues>, count: number): string {
+  if (count === 0) return 'Cualquier rango';
+  const parts: string[] = [];
+  if (applied.min_price || applied.max_price) {
+    parts.push(`${applied.min_price ?? '0'}–${applied.max_price ?? '∞'} €`);
+  }
+  if (applied.min_rooms) parts.push(`${applied.min_rooms}+ hab.`);
+  if (applied.min_surface || applied.max_surface) {
+    parts.push(`${applied.min_surface ?? '0'}–${applied.max_surface ?? '∞'} m²`);
+  }
+  return parts.join(' · ');
+}
+
+type NumericFilterDropdownProps = {
+  variant?: 'default' | 'hero';
+};
+
 /** Panel de filtros de precio, habitaciones y superficie. Aplica los valores en la URL. */
-function NumericFilterDropdown() {
+function NumericFilterDropdown({ variant = 'default' }: NumericFilterDropdownProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isOpen, setIsOpen] = useState(false);
   const [values, setValues] = useState<NumericValues>(EMPTY);
+  const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const applied = readNumericFilters(searchParams);
@@ -55,11 +73,18 @@ function NumericFilterDropdown() {
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsOpen(false);
     };
+    document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen]);
 
   const open = () => {
@@ -90,44 +115,75 @@ function NumericFilterDropdown() {
     setIsOpen(false);
   };
 
+  const countSuffix = appliedCount > 0 ? ` (${appliedCount})` : '';
+  const summary = summarizeNumericFilters(applied, appliedCount);
+
   return (
-    <div className="numeric-filter">
+    <div
+      ref={containerRef}
+      className={variant === 'hero'
+        ? 'numeric-filter hero-search__segment hero-search__segment--numeric'
+        : 'numeric-filter'}
+    >
       <button
         type="button"
-        className={`numeric-filter__trigger${appliedCount > 0 ? ' numeric-filter__trigger--active' : ''}`}
+        className={variant === 'hero'
+          ? 'hero-search__trigger'
+          : `numeric-filter__trigger${appliedCount > 0 ? ' numeric-filter__trigger--active' : ''}`}
+        aria-label={variant === 'hero' ? `Precio y tamaño${countSuffix}` : undefined}
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={open}
       >
-        <svg
-          className="numeric-filter__icon"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M3 6h14M3 14h14" />
-          <circle cx="7" cy="6" r="2" fill="currentColor" />
-          <circle cx="13" cy="14" r="2" fill="currentColor" />
-        </svg>
-        <span>Precio y tamaño{appliedCount > 0 ? ` (${appliedCount})` : ''}</span>
-        <svg
-          className="numeric-filter__chevron"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M6 8l4 4 4-4" />
-        </svg>
+        {variant === 'hero' ? (
+          <>
+            <span className="hero-search__eyebrow" aria-hidden="true">Precio y tamaño</span>
+            <span
+              className={`hero-search__value${appliedCount > 0 ? ' is-filled' : ''}`}
+              aria-hidden="true"
+            >
+              {summary}
+            </span>
+          </>
+        ) : (
+          <>
+            <svg
+              className="numeric-filter__icon"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M3 6h14M3 14h14" />
+              <circle cx="7" cy="6" r="2" fill="currentColor" />
+              <circle cx="13" cy="14" r="2" fill="currentColor" />
+            </svg>
+            <span>Precio y tamaño{countSuffix}</span>
+            <svg
+              className="numeric-filter__chevron"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 8l4 4 4-4" />
+            </svg>
+          </>
+        )}
       </button>
       {isOpen && (
-        <div id={panelId} ref={panelRef} className="numeric-filter__panel" role="dialog" aria-label="Filtros de precio y tamaño">
+        <div
+          id={panelId}
+          ref={panelRef}
+          className={`numeric-filter__panel${variant === 'hero' ? ' hero-search__popover hero-search__popover--right' : ''}`}
+          role="dialog"
+          aria-label="Filtros de precio y tamaño"
+        >
           <form onSubmit={handleSubmit} noValidate>
             {NUMERIC_PARAMS.map((name) => (
               <div className="numeric-filter__field" key={name}>
