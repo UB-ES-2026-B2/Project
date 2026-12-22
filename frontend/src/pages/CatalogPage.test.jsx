@@ -10,8 +10,13 @@ vi.mock('../../components/catalog/useProperties.js', () => ({
 }));
 
 vi.mock('../components/map/PropertyMapView', () => ({
-  default: ({ onRequireAuth }) => (
-    <div role="region" aria-label="Mapa de inmuebles">
+  default: ({ locationId, filterQuery, onRequireAuth }) => (
+    <div
+      role="region"
+      aria-label="Mapa de inmuebles"
+      data-location-id={locationId ?? ''}
+      data-filter-query={filterQuery}
+    >
       <button type="button" onClick={onRequireAuth}>Pedir acceso desde el mapa</button>
     </div>
   ),
@@ -52,6 +57,10 @@ describe('CatalogPage', () => {
     expect(container.querySelector('.catalog-filterbar')).toBeInTheDocument();
     expect(container.querySelector('.catalog-results')).toBeInTheDocument();
     expect(container.querySelector('.catalog-map-pane')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Mapa de inmuebles' })).toHaveAttribute(
+      'data-filter-query',
+      'operation_type=rent&property_types=flat&min_price=800',
+    );
     expect(screen.getByRole('button', { name: 'Precio y tamaño (1)' })).toBeInTheDocument();
     expect(screen.getByLabelText('Ordenar por')).toHaveValue('price_asc');
     expect(useProperties).toHaveBeenLastCalledWith(

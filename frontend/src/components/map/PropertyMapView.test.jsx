@@ -113,6 +113,37 @@ describe('PropertyMapView', () => {
     expect(await screen.findByRole('button', { name: 'Map marker' })).toBeInTheDocument();
   });
 
+  it('passes active search filters and the selected location to the pins request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mapResponse([]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { rerender } = renderMap({
+      locationId: '17',
+      filterQuery: 'operation_type=rent&property_types=flat&property_types=house&min_price=800',
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    const requestUrl = new URL(fetchMock.mock.calls[0][0], 'http://localhost');
+    expect(requestUrl.searchParams.get('location_id')).toBe('17');
+    expect(requestUrl.searchParams.get('operation_type')).toBe('rent');
+    expect(requestUrl.searchParams.getAll('property_types')).toEqual(['flat', 'house']);
+    expect(requestUrl.searchParams.get('min_price')).toBe('800');
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <PropertyMapView
+          locationId="17"
+          filterQuery="operation_type=sale&property_types=flat&max_price=500000"
+        />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const updatedRequestUrl = new URL(fetchMock.mock.calls[1][0], 'http://localhost');
+    expect(updatedRequestUrl.searchParams.get('operation_type')).toBe('sale');
+    expect(updatedRequestUrl.searchParams.get('max_price')).toBe('500000');
+  });
+
   it('gives price markers a non-zero clickable area', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mapResponse([pin(1)])));
 
