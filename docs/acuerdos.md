@@ -43,10 +43,12 @@ La CI y el despliegue dan por hecho todo lo que hay en esta página. Si un equip
 | `AWS_REGION` | `eu-west-1` | Región de AWS |
 | `SECRET_KEY` | `cambiar-en-local` | Firma de tokens de sesión |
 | `CORS_ORIGINS` | `http://localhost:5173` | Solo para desarrollo local |
+| `MAIL_FROM` | (vacío) | Remitente verificado en SES de los avisos por correo; vacío = no se envían |
+| `PUBLIC_BASE_URL` | `http://localhost:5173` | Dirección de la web, para los enlaces de los correos |
 | `FEATURE_<NOMBRE>` | `false` | Feature flags |
 
 - **En local** salen de `.env` (copia de [`.env.example`](../.env.example)) o de los valores por defecto de `docker-compose.yml`.
-- **En staging y producción** las pone DevOps en la EC2. Los secretos (`SECRET_KEY`, la contraseña de Postgres) vienen de SSM Parameter Store.
+- **En staging y producción** las pone DevOps en la EC2. Los secretos (`SECRET_KEY`, la contraseña de Postgres) y `MAIL_FROM` vienen de SSM Parameter Store.
 
 ## Ramas y PRs
 
