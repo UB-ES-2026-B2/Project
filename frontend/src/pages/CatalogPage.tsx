@@ -151,6 +151,7 @@ function CatalogPage() {
               onBoundsChange={(bounds: MapBounds) => setMapBbox(bboxParam(bounds))}
               hoveredPropertyId={hoveredPropertyId}
               onHoverProperty={setHoveredPropertyId}
+              showBreadcrumbs
             />
           </aside>
         </section>
