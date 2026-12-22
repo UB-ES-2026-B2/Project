@@ -4,13 +4,17 @@ import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.lead import Lead
 from app.models.property import Property
+from app.models.user import User
+from app.services.mail import Mailer, get_mailer, send_quietly
+from app.services.notifications import lead_email
 
 router = APIRouter(prefix="/v1/properties/{property_id}/leads", tags=["leads"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -58,8 +62,17 @@ class LeadCreated(BaseModel):
     response_model=LeadCreated,
     responses={404: {"description": NOT_AVAILABLE}, 422: {"description": "Datos no válidos"}},
 )
-def create_lead(property_id: PropertyId, payload: LeadCreate, db: DbSession) -> Lead:
-    """Guarda la solicitud para que el anunciante la vea en su panel (US 2.2)."""
+def create_lead(
+    property_id: PropertyId,
+    payload: LeadCreate,
+    db: DbSession,
+    background: BackgroundTasks,
+    settings: Annotated[Settings, Depends(get_settings)],
+    mailer: Annotated[Mailer, Depends(get_mailer)],
+) -> Lead:
+    """Guarda la solicitud para que el anunciante la vea en su panel (US 2.2) y le avisa
+    por correo (US 2.1.3). El correo sale después de responder; si falla, la solicitud
+    ya está guardada."""
     property_ = db.get(Property, property_id)
     if property_ is None or not property_.is_active:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_AVAILABLE)
@@ -68,4 +81,9 @@ def create_lead(property_id: PropertyId, payload: LeadCreate, db: DbSession) -> 
     db.add(lead)
     db.commit()
     db.refresh(lead)
+
+    owner = db.get(User, property_.owner_id) if property_.owner_id is not None else None
+    if owner is not None and owner.is_active:
+        email = lead_email(property_, owner, lead, settings.public_base_url)
+        background.add_task(send_quietly, mailer, [email])
     return lead

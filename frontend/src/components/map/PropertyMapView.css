@@ -100,9 +100,244 @@
   background: #e87916;
 }
 
+.property-map__side-panel {
+  position: absolute;
+  z-index: 1100;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: min(450px, calc(100% - 32px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: -4px 4px 20px rgb(20 29 24 / 22%);
+}
+
+.map-property-popup {
+  position: relative;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  color: #202820;
+}
+
+.map-property-popup__header {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 12px 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.map-property-popup__header h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.map-property-popup__close {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.map-property-popup__close:hover {
+  color: #1f2937;
+}
+
+.map-property-popup__close:focus-visible,
+.map-property-popup__details:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.map-property-popup__image,
+.map-property-popup__skeleton--image {
+  display: block;
+  width: 100%;
+  height: 226px;
+  object-fit: cover;
+}
+
+.map-property-popup__content {
+  padding: 20px;
+}
+
+.map-property-popup__content h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.map-property-popup__price {
+  margin: 0;
+  color: #2563eb;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.map-property-popup__content ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  color: #68736b;
+  font-size: 16px;
+  list-style: none;
+}
+
+.map-property-popup__unavailable,
+.map-property-popup__error {
+  margin: 0 0 8px;
+  color: #9f2525;
+  font-size: 14px;
+}
+
+.map-property-popup__skeleton {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: map-popup-skeleton 1.2s ease-in-out infinite;
+}
+
+.map-property-popup__skeleton--title {
+  width: 76%;
+  height: 20px;
+  margin: 16px;
+}
+
+.map-property-popup__skeleton--price {
+  width: 46%;
+  height: 22px;
+  margin: 0 16px 16px;
+}
+
+.map-property-popup__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.map-property-popup__actions .favorite-button {
+  position: static;
+  width: 42px;
+  height: 42px;
+}
+
+.map-property-popup__details {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@keyframes map-popup-skeleton {
+  to {
+    background-position-x: -200%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .property-map__price-marker span,
-  .property-map__cluster-marker span {
+  .property-map__cluster-marker span,
+  .map-property-popup__skeleton {
     transition: none;
+    animation: none;
   }
+}
+
+/* US 3.2.2: marcador del inmueble que se está mirando en el listado */
+.property-map__price-marker.is-active span {
+  background: #2563eb;
+  color: #fff;
+  outline: 2px solid #1d4ed8;
+  transform: scale(1.1);
+}
+
+/* US 3.3.2: migas de pan de la zona visible, sobre el mapa y a la derecha del zoom */
+.map-breadcrumbs {
+  position: absolute;
+  z-index: 1000;
+  top: 10px;
+  left: 54px;
+  max-width: calc(100% - 64px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 2px 10px rgb(20 29 24 / 16%);
+  font-size: 13px;
+}
+
+.map-breadcrumbs ol {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  list-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* En móvil la ruta no salta de línea: se desliza en horizontal con el dedo. */
+.map-breadcrumbs ol::-webkit-scrollbar {
+  display: none;
+}
+
+.map-breadcrumbs li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-breadcrumbs button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #147b55;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-breadcrumbs button:hover,
+.map-breadcrumbs button:focus-visible {
+  text-decoration: underline;
+}
+
+.map-breadcrumbs [aria-current] {
+  color: #1d2923;
+  font-weight: 700;
+}
+
+.map-breadcrumbs__sep {
+  color: #788079;
 }

@@ -3,6 +3,9 @@ import type { Feature, Point } from 'geojson';
 import L from 'leaflet';
 import Supercluster from 'supercluster';
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
+import MapPropertyPopup from './MapPropertyPopup';
+import MapBreadcrumbs from '../navigation/MapBreadcrumbs';
+import useMapBoundsSync, { type MapBounds } from '../../hooks/useMapBoundsSync';
 import 'leaflet/dist/leaflet.css';
 import './PropertyMapView.css';
 
@@ -30,6 +33,20 @@ const MAP_BOUNDS = {
 const MAP_PINS_ENDPOINT = '/api/v1/properties/map-pins';
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+type PropertyMapViewProps = {
+  locationId?: string | null;
+  filterQuery?: string;
+  isAuthenticated?: boolean;
+  onRequireAuth?: () => void;
+  /** US 3.2.2: límites visibles tras mover el mapa (con debounce), para filtrar el listado. */
+  onBoundsChange?: (bounds: MapBounds) => void;
+  /** US 3.2.2: inmueble resaltado a la vez en el listado y en el mapa. */
+  hoveredPropertyId?: string | null;
+  onHoverProperty?: (propertyId: string | null) => void;
+  /** US 3.3.2: migas de pan de la zona visible sobre el mapa. */
+  showBreadcrumbs?: boolean;
+};
 
 function isClusterProperties(
   properties: MapPinProperties | ClusterProperties,
@@ -65,11 +82,11 @@ function formatPrice(price: number) {
   return `${price.toLocaleString('es-ES')} €`;
 }
 
-function priceIcon(price: number) {
+function priceIcon(price: number, isActive = false) {
   return L.divIcon({
-    className: 'property-map__price-marker',
+    className: `property-map__price-marker${isActive ? ' is-active' : ''}`,
     html: `<span>${formatPrice(price)}</span>`,
-    iconSize: [0, 0],
+    iconSize: [72, 30],
     iconAnchor: [0, 16],
   });
 }
@@ -87,23 +104,26 @@ function clusterIcon(count: number) {
 function MapViewport({
   onViewportChange,
 }: {
-  onViewportChange: (bounds: Bounds, zoom: number) => void;
+  onViewportChange: (bounds: Bounds, zoom: number, userMoved: boolean) => void;
 }) {
   const map = useMap();
 
   useEffect(() => {
-    const updateViewport = () => {
+    const updateViewport = (userMoved: boolean) => {
       const bounds = map.getBounds();
       onViewportChange(
         [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
         map.getZoom(),
+        userMoved,
       );
     };
+    // El encuadre inicial no filtra el listado; solo lo hace un movimiento posterior.
+    const onMoveEnd = () => updateViewport(true);
 
-    updateViewport();
-    map.on('moveend', updateViewport);
+    updateViewport(false);
+    map.on('moveend', onMoveEnd);
     return () => {
-      map.off('moveend', updateViewport);
+      map.off('moveend', onMoveEnd);
     };
   }, [map, onViewportChange]);
 
@@ -113,9 +133,15 @@ function MapViewport({
 function PropertyMapMarkers({
   clusters,
   index,
+  onSelectProperty,
+  hoveredPropertyId = null,
+  onHoverProperty,
 }: {
   clusters: ClusterItem[];
   index: Supercluster<MapPinProperties, object>;
+  onSelectProperty: (propertyId: string | null) => void;
+  hoveredPropertyId?: string | null;
+  onHoverProperty?: (propertyId: string | null) => void;
 }) {
   const map = useMap();
 
@@ -133,6 +159,7 @@ function PropertyMapMarkers({
           title={`${pointCount} inmuebles agrupados`}
           eventHandlers={{
             click: () => {
+              onSelectProperty(null);
               const expansionZoom = index.getClusterExpansionZoom(clusterId);
               map.flyTo(position, expansionZoom, { duration: 0.5 });
             },
@@ -141,22 +168,40 @@ function PropertyMapMarkers({
       );
     }
 
+    const propertyId = String(item.properties.id);
+    const isActive = propertyId === hoveredPropertyId;
     return (
       <Marker
         key={`property-${item.properties.id}`}
         position={position}
-        icon={priceIcon(item.properties.price)}
+        icon={priceIcon(item.properties.price, isActive)}
+        zIndexOffset={isActive ? 1000 : 0}
         title={`${item.properties.title}: ${formatPrice(item.properties.price)}`}
+        eventHandlers={{
+          click: () => onSelectProperty(propertyId),
+          mouseover: () => onHoverProperty?.(propertyId),
+          mouseout: () => onHoverProperty?.(null),
+        }}
       />
     );
   });
 }
 
-function PropertyMapView() {
+function PropertyMapView({
+  locationId = null,
+  filterQuery = '',
+  isAuthenticated = false,
+  onRequireAuth,
+  onBoundsChange,
+  hoveredPropertyId = null,
+  onHoverProperty,
+  showBreadcrumbs = false,
+}: PropertyMapViewProps) {
   const [pins, setPins] = useState<MapPin[]>([]);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
 
   const loadPins = useCallback(async (bounds: Bounds, zoom: number) => {
@@ -173,6 +218,8 @@ function PropertyMapView() {
       max_lat: String(bounds[3]),
       zoom: String(Math.max(0, Math.min(22, Math.round(zoom)))),
     });
+    if (locationId) params.set('location_id', locationId);
+    new URLSearchParams(filterQuery).forEach((value, name) => params.append(name, value));
 
     try {
       const response = await fetch(`${MAP_PINS_ENDPOINT}?${params}`, { signal: controller.signal });
@@ -188,14 +235,17 @@ function PropertyMapView() {
     } finally {
       if (!controller.signal.aborted) setIsLoading(false);
     }
-  }, []);
+  }, [filterQuery, locationId]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
-  const handleViewportChange = useCallback((bounds: Bounds, zoom: number) => {
+  const syncBounds = useMapBoundsSync(onBoundsChange);
+
+  const handleViewportChange = useCallback((bounds: Bounds, zoom: number, userMoved: boolean) => {
     setViewport({ bounds, zoom });
     void loadPins(bounds, zoom);
-  }, [loadPins]);
+    if (userMoved) syncBounds(bounds);
+  }, [loadPins, syncBounds]);
 
   const index = useMemo(
     () => new Supercluster<MapPinProperties, object>({ radius: 60, maxZoom: 18 }).load(pins),
@@ -204,6 +254,9 @@ function PropertyMapView() {
   const clusters: ClusterItem[] = useMemo(
     () => (viewport ? index.getClusters(viewport.bounds, Math.floor(viewport.zoom)) : []),
     [index, viewport],
+  );
+  const selectedProperty = pins.find(
+    (pin) => String(pin.properties.id) === selectedPropertyId,
   );
 
   return (
@@ -227,8 +280,33 @@ function PropertyMapView() {
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
           <MapViewport onViewportChange={handleViewportChange} />
-          {viewport && <PropertyMapMarkers clusters={clusters} index={index} />}
+          {showBreadcrumbs && <MapBreadcrumbs />}
+          {viewport && (
+            <PropertyMapMarkers
+              clusters={clusters}
+              index={index}
+              onSelectProperty={setSelectedPropertyId}
+              hoveredPropertyId={hoveredPropertyId}
+              onHoverProperty={onHoverProperty}
+            />
+          )}
         </MapContainer>
+        {selectedProperty && (
+          <aside
+            className="property-map__side-panel"
+            aria-label="Detalle del inmueble seleccionado"
+          >
+            <MapPropertyPopup
+              propertyId={String(selectedProperty.properties.id)}
+              title={selectedProperty.properties.title}
+              price={selectedProperty.properties.price}
+              thumbnailUrl={selectedProperty.properties.thumbnail_url}
+              isAuthenticated={isAuthenticated}
+              onRequireAuth={onRequireAuth}
+              onClose={() => setSelectedPropertyId(null)}
+            />
+          </aside>
+        )}
         {isLoading && <span className="property-map__loading" role="status">Cargando inmuebles del mapa…</span>}
         {hasError && (
           <p className="property-map__error" role="alert">

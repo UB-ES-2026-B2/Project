@@ -4,7 +4,16 @@ from decimal import Decimal
 from typing import Annotated, Literal, Self
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Path,
+    Query,
+    Response,
+    status,
+)
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -14,7 +23,7 @@ from pydantic import (
     computed_field,
     model_validator,
 )
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.routes.auth import CurrentUser
@@ -24,8 +33,11 @@ from app.models.location import Location
 from app.models.property import Property
 from app.models.property_image import PropertyImage
 from app.models.user import User
-from app.services.geo import validate_bounds
+from app.services.catalog import catalog_filters, in_location
+from app.services.geo import parse_bbox, validate_bounds
+from app.services.mail import Mailer, get_mailer, send_quietly
 from app.services.media import s3_storage
+from app.services.notifications import saved_search_emails
 
 logger = logging.getLogger(__name__)
 
@@ -250,14 +262,6 @@ def check_range(message: str, minimum: float | None, maximum: float | None) -> N
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=message)
 
 
-def in_location(location_id: int) -> ColumnElement[bool]:
-    # una ciudad abarca sus barrios y codigos postales, un barrio o un cp solo a si mismo
-    area = select(Location.id).where(
-        or_(Location.id == location_id, Location.parent_id == location_id)
-    )
-    return or_(Property.neighborhood_id.in_(area), Property.postal_code_id.in_(area))
-
-
 def location_values(db: Session, location: Location) -> tuple[str, int | None, int | None]:
     """Convierte una ubicación seleccionada en los campos que usa el catálogo."""
     parent = db.get(Location, location.parent_id) if location.parent_id is not None else None
@@ -276,8 +280,16 @@ def location_values(db: Session, location: Location) -> tuple[str, int | None, i
     response_model=PropertyResponse,
     responses=CREATE_RESPONSES,
 )
-def create_property(payload: PropertyCreate, user: CurrentUser, db: DbSession) -> Property:
-    """Publica un inmueble asociado al usuario autenticado."""
+def create_property(
+    payload: PropertyCreate,
+    user: CurrentUser,
+    db: DbSession,
+    background: BackgroundTasks,
+    settings: Annotated[Settings, Depends(get_settings)],
+    mailer: Annotated[Mailer, Depends(get_mailer)],
+) -> Property:
+    """Publica un inmueble asociado al usuario autenticado y avisa por correo a quien tenga
+    una búsqueda guardada que encaje (US 1.8.3)."""
     selected_location = db.get(Location, payload.location_id)
     if selected_location is None:
         raise HTTPException(
@@ -311,6 +323,10 @@ def create_property(payload: PropertyCreate, user: CurrentUser, db: DbSession) -
     db.add(property_)
     db.commit()
     db.refresh(property_)
+
+    emails = saved_search_emails(db, property_, settings.public_base_url)
+    if emails:
+        background.add_task(send_quietly, mailer, emails)
     return property_
 
 
@@ -341,26 +357,32 @@ def list_properties(
     min_rooms: Annotated[int | None, Query(ge=0, le=50, description="Habitaciones mínimas")] = None,
     min_surface: Annotated[int | None, Query(ge=0, description="Superficie mínima (m²)")] = None,
     max_surface: Annotated[int | None, Query(ge=0, description="Superficie máxima (m²)")] = None,
+    bbox: Annotated[
+        str | None,
+        Query(description="Límites geográficos min_lng,min_lat,max_lng,max_lat (WGS84)"),
+    ] = None,
 ) -> PaginatedProperties:
     check_range("El precio mínimo no puede ser mayor que el máximo", min_price, max_price)
     check_range("La superficie mínima no puede ser mayor que la máxima", min_surface, max_surface)
-    query = select(Property).where(Property.is_active.is_(True))
-    if min_price is not None:
-        query = query.where(Property.price >= min_price)
-    if max_price is not None:
-        query = query.where(Property.price <= max_price)
-    if min_rooms is not None:
-        query = query.where(Property.bedrooms >= min_rooms)
-    if min_surface is not None:
-        query = query.where(Property.area >= min_surface)
-    if max_surface is not None:
-        query = query.where(Property.area <= max_surface)
-    if location_id is not None:
-        query = query.where(in_location(location_id))
-    if operation_type is not None:
-        query = query.where(Property.operation_type == operation_type)
-    if property_types:
-        query = query.where(Property.property_type.in_(set(property_types)))
+    query = select(Property).where(
+        Property.is_active.is_(True),
+        *catalog_filters(
+            location_id=location_id,
+            operation_type=operation_type,
+            property_types=property_types,
+            min_price=min_price,
+            max_price=max_price,
+            min_rooms=min_rooms,
+            min_surface=min_surface,
+            max_surface=max_surface,
+        ),
+    )
+    if bbox is not None:
+        min_lng, min_lat, max_lng, max_lat = parse_bbox(bbox)
+        query = query.where(
+            Property.latitude.between(min_lat, max_lat),
+            Property.longitude.between(min_lng, max_lng),
+        )
 
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     properties = db.scalars(
@@ -541,9 +563,19 @@ def list_map_pins(
     min_lng: float,
     max_lng: float,
     zoom: Annotated[int | None, Query(ge=0, le=22)] = None,
+    location_id: int | None = Query(default=None, ge=1, le=2_147_483_647),
+    operation_type: OperationType | None = None,
+    property_types: Annotated[list[PropertyType] | None, Query()] = None,
+    min_price: Annotated[float | None, Query(ge=0)] = None,
+    max_price: Annotated[float | None, Query(ge=0)] = None,
+    min_rooms: Annotated[int | None, Query(ge=0, le=50)] = None,
+    min_surface: Annotated[int | None, Query(ge=0)] = None,
+    max_surface: Annotated[int | None, Query(ge=0)] = None,
 ) -> MapPinCollection:
-    """Devuelve los pines de los anuncios activos dentro de los límites del mapa."""
+    """Devuelve los pines que cumplen los filtros dentro de los límites del mapa."""
     validate_bounds(min_lng, min_lat, max_lng, max_lat)
+    check_range("El precio mínimo no puede ser mayor que el máximo", min_price, max_price)
+    check_range("La superficie mínima no puede ser mayor que la máxima", min_surface, max_surface)
     # Se valida zoom para el cliente. El agrupamiento por nivel de zoom queda pendiente.
     cover_url = (
         select(PropertyImage.url)
@@ -552,23 +584,36 @@ def list_map_pins(
         .limit(1)
         .scalar_subquery()
     )
-    query = (
-        select(
-            Property.id,
-            Property.price,
-            Property.title,
-            Property.latitude,
-            Property.longitude,
-            func.coalesce(cover_url, Property.image_url).label("thumbnail_url"),
-        )
-        .where(
-            Property.is_active.is_(True),
-            Property.latitude.between(min_lat, max_lat),
-            Property.longitude.between(min_lng, max_lng),
-        )
-        .order_by(Property.id)
-        .limit(MAX_PINS)
+    query = select(
+        Property.id,
+        Property.price,
+        Property.title,
+        Property.latitude,
+        Property.longitude,
+        func.coalesce(cover_url, Property.image_url).label("thumbnail_url"),
+    ).where(
+        Property.is_active.is_(True),
+        Property.latitude.between(min_lat, max_lat),
+        Property.longitude.between(min_lng, max_lng),
     )
+    if location_id is not None:
+        query = query.where(in_location(location_id))
+    if operation_type is not None:
+        query = query.where(Property.operation_type == operation_type)
+    if property_types:
+        query = query.where(Property.property_type.in_(set(property_types)))
+    if min_price is not None:
+        query = query.where(Property.price >= min_price)
+    if max_price is not None:
+        query = query.where(Property.price <= max_price)
+    if min_rooms is not None:
+        query = query.where(Property.bedrooms >= min_rooms)
+    if min_surface is not None:
+        query = query.where(Property.area >= min_surface)
+    if max_surface is not None:
+        query = query.where(Property.area <= max_surface)
+    query = query.order_by(Property.id).limit(MAX_PINS)
+
     return MapPinCollection(
         features=[
             MapPinFeature(
