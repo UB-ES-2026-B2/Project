@@ -2545,43 +2545,9 @@ h1 {
   place-items: center;
   overflow: hidden;
   padding: 64px 16px;
-  background: #141916;
+  background: #000;
   color: #fff;
   text-align: center;
-}
-
-.closing-cta__backdrop,
-.closing-cta__media,
-.closing-cta__scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.closing-cta__backdrop {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  opacity: .38;
-  filter: blur(18px);
-  transform: scale(1.14);
-}
-
-.closing-cta__media {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-}
-
-.closing-cta__scrim {
-  background: linear-gradient(
-    180deg,
-    rgb(12 17 15 / 38%) 0%,
-    rgb(12 17 15 / 52%) 55%,
-    rgb(12 17 15 / 68%) 100%
-  );
 }
 
 .closing-cta__inner {
@@ -2729,10 +2695,6 @@ h1 {
   transition:
     opacity 860ms cubic-bezier(.22, 1, .36, 1) 140ms,
     transform 860ms cubic-bezier(.22, 1, .36, 1) 140ms;
-}
-
-.closing-cta.reveal-section .closing-cta__media.reveal-media {
-  transform: scale(1.04);
 }
 
 .reveal-section.is-revealed .reveal-item,
