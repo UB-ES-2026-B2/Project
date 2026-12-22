@@ -4876,3 +4876,39 @@ h1 {
     justify-content: flex-start;
   }
 }
+
+/* --- Sincronización del mapa con el listado (US 3.2.2) --- */
+.catalog-map-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #cfe8da;
+  border-radius: 12px;
+  background: #eef7f1;
+  color: #1d2923;
+  font-size: 14px;
+}
+
+.catalog-map-filter button {
+  padding: 6px 12px;
+  border: 1px solid #147b55;
+  border-radius: 999px;
+  background: #fff;
+  color: #147b55;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.catalog-card {
+  border-radius: 18px;
+  transition: box-shadow 0.15s ease;
+}
+
+.catalog-card.is-hovered {
+  box-shadow: 0 0 0 2px #2563eb;
+}
