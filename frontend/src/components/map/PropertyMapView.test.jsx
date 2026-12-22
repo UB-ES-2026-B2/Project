@@ -8,6 +8,7 @@ const mapState = vi.hoisted(() => ({
   initialCenter: null,
   initialZoom: null,
   markerIconSizes: [],
+  markerIconClasses: [],
   map: {
     getBounds: vi.fn(() => ({
       getWest: () => 2,
@@ -32,9 +33,16 @@ vi.mock('react-leaflet', () => ({
   },
   Marker: ({ children, eventHandlers, icon }) => {
     mapState.markerIconSizes.push(icon?.options?.iconSize);
+    mapState.markerIconClasses.push(icon?.options?.className);
     return (
       <>
-        <button type="button" aria-label="Map marker" onClick={eventHandlers?.click} />
+        <button
+          type="button"
+          aria-label="Map marker"
+          onClick={eventHandlers?.click}
+          onMouseEnter={eventHandlers?.mouseover}
+          onMouseLeave={eventHandlers?.mouseout}
+        />
         {children}
       </>
     );
@@ -79,6 +87,7 @@ beforeEach(() => {
   mapState.initialCenter = null;
   mapState.initialZoom = null;
   mapState.markerIconSizes.length = 0;
+  mapState.markerIconClasses.length = 0;
   mapState.map.getBounds.mockClear();
   mapState.map.getZoom.mockClear();
   mapState.map.on.mockClear();
@@ -299,5 +308,34 @@ describe('PropertyMapView', () => {
     expect(JSON.parse(sessionStorage.getItem('pendingFavorite'))).toEqual({
       pendingFavoriteId: '1',
     });
+  });
+
+  it('reports the visible bounds to the catalog only after the user moves the map', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mapResponse([])));
+    const onBoundsChange = vi.fn();
+
+    renderMap({ onBoundsChange });
+    await waitFor(() => expect(mapState.moveEndHandler).toBeTypeOf('function'));
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(onBoundsChange).not.toHaveBeenCalled();
+
+    mapState.moveEndHandler();
+
+    await waitFor(() => expect(onBoundsChange).toHaveBeenCalledWith([2, 41.3, 2.3, 41.5]));
+    expect(onBoundsChange).toHaveBeenCalledOnce();
+  });
+
+  it('highlights the hovered property and reports hovering a marker', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mapResponse([pin(1)])));
+    const onHoverProperty = vi.fn();
+
+    renderMap({ hoveredPropertyId: '1', onHoverProperty });
+    const marker = await screen.findByRole('button', { name: 'Map marker' });
+
+    expect(mapState.markerIconClasses.at(-1)).toContain('is-active');
+    fireEvent.mouseEnter(marker);
+    expect(onHoverProperty).toHaveBeenLastCalledWith('1');
+    fireEvent.mouseLeave(marker);
+    expect(onHoverProperty).toHaveBeenLastCalledWith(null);
   });
 });
