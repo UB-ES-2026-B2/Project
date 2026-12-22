@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     # CloudFront sirve /media/* desde el bucket sin origin path: la clave empieza por media/.
     media_key_prefix: str = "media/"
     aws_region: str = "eu-west-1"
+    # Avisos por correo con SES (US 2.1.3 y US 1.8.3). Sin MAIL_FROM no se envía nada.
+    mail_from: str | None = None
+    # Dirección pública de la web, para los enlaces de los correos.
+    public_base_url: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

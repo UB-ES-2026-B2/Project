@@ -24,6 +24,8 @@ Cuenta `891377256343`, región `eu-west-1`. Todos los recursos llevan la etiquet
 | Health check de `/api/health` | Route 53 `es-b2-api-health-prod` (`c5a1fef2-fb6c-5102-09f9-345d13ab8664`): HTTPS a `d31v8l8u9lnbbr.cloudfront.net/api/health` cada 30 s desde 3 regiones | No (a mano) |
 | Alarma de `/api/health` | `es-b2-api-health-prod` en `us-east-1` (donde Route 53 publica sus métricas): salta si el health check falla 3 minutos seguidos y avisa por correo al caer y al recuperarse | No (a mano) |
 | Avisos | SNS `es-b2-alertas` en `us-east-1`, suscripción por correo de DevOps | No (a mano) |
+| Permiso de correo | Política en línea `send-email` del rol `es-b2-ec2`: `ses:SendEmail` | `aws_iam_role_policy.ec2_send_email` |
+| Remitente de los avisos | Identidad de correo en SES y SSM `/es-b2/prod/MAIL_FROM` (`String`) | No (a mano, ver [Correo](#correo)) |
 | Bucket del estado de Terraform | `es-b2-tfstate-891377256343` (privado, AES256, versionado) | No: es el arranque |
 | Rol de `terraform plan` | `es-b2-github-terraform-plan` | No: es el arranque |
 | Rol de `terraform apply` | `es-b2-github-terraform-apply` | No: es el arranque |
@@ -110,6 +112,18 @@ Añade la entrada `staging` a `var.environments` en [`variables.tf`](terraform/v
 - Ver qué está corriendo, sin SSH: *Systems Manager → Run Command → AWS-RunShellScript* con `docker ps` y `cat /opt/app/prod/.last-good`.
 - Volver a desplegar una versión concreta: *Actions → Deploy prod → Run workflow* (desde `main`), o por Run Command `SKIP_PULL=1 /opt/app/prod/deploy.sh prod <sha>` si esa imagen sigue en la EC2.
 - Limitar la confianza del rol de despliegue a `environment:production` y `environment:staging`, en lugar de `environment:*`.
+
+## Correo
+
+La API avisa por correo al anunciante cuando alguien le escribe (US 2.1.3) y a quien tiene una búsqueda guardada con avisos cuando se publica un anuncio que encaja (US 1.8.3). Envía con Amazon SES desde la EC2 y lo hace después de responder: si SES falla, la petición no se ve afectada y el error queda en el log (`/es-b2/prod`). Sin `MAIL_FROM` no se envía nada.
+
+Para activarlo hay tres pasos a mano, una sola vez:
+
+1. **Verificar el remitente.** *SES → Identities → Create identity → Email address* (en `eu-west-1`) con la dirección que enviará los avisos. Llega un correo a esa dirección con un enlace que hay que abrir.
+2. **Guardar el remitente en SSM.** En CloudShell: `aws ssm put-parameter --name /es-b2/prod/MAIL_FROM --type String --value <la dirección verificada>`. Se aplica en el siguiente despliegue. El rol `es-b2-ec2` tiene que poder leerlo (`ssm:GetParameter`), igual que los otros parámetros de `/es-b2/prod/`.
+3. **Salir del sandbox de SES.** Mientras la cuenta esté en sandbox, SES solo entrega a direcciones verificadas (máximo 200 correos al día). Para la demo basta con verificar también las direcciones de prueba del equipo. Para enviar a cualquiera: *SES → Account dashboard → Request production access*, que revisa AWS en uno o dos días.
+
+`PUBLIC_BASE_URL` (los enlaces de los correos) vale la URL de CloudFront de producción por defecto; en otro entorno se pone en `/es-b2/<entorno>/PUBLIC_BASE_URL`.
 
 ## Copias de la base de datos
 

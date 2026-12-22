@@ -33,10 +33,24 @@ param() {
     --name "/es-b2/$ENV/$1" --query Parameter.Value --output text
 }
 
+# Parámetros que pueden no existir: si falta, queda vacío y la API sigue arrancando.
+optional_param() {
+  param "$1" 2>/dev/null || true
+}
+
 export APP_ENV="$ENV" API_PORT
 POSTGRES_PASSWORD="$(param POSTGRES_PASSWORD)"
 SECRET_KEY="$(param SECRET_KEY)"
 export POSTGRES_PASSWORD SECRET_KEY
+
+# Avisos por correo (US 2.1.3 y US 1.8.3). Sin /es-b2/<entorno>/MAIL_FROM no se envían
+# correos. PUBLIC_BASE_URL es la web del entorno, para los enlaces de los correos.
+MAIL_FROM="$(optional_param MAIL_FROM)"
+PUBLIC_BASE_URL="$(optional_param PUBLIC_BASE_URL)"
+if [ -z "$PUBLIC_BASE_URL" ] && [ "$ENV" = prod ]; then
+  PUBLIC_BASE_URL="https://d31v8l8u9lnbbr.cloudfront.net"
+fi
+export MAIL_FROM PUBLIC_BASE_URL
 
 up() {
   export API_IMAGE="$IMAGE_REPO:$1"
