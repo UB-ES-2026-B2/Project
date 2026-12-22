@@ -96,11 +96,42 @@ def test_suggest_puts_prefix_matches_first(client: TestClient, db: Session) -> N
     assert names == ["Xerumbo", "Xerumbo de Baix", "Alt Xerumbo"]
 
 
-def test_suggest_returns_at_most_10(client: TestClient, db: Session) -> None:  # noqa: F811
-    for i in range(15):
+def test_suggest_returns_at_most_50(client: TestClient, db: Session) -> None:  # noqa: F811
+    for i in range(60):
         make_location(db, f"Limitvila {i}", "neighborhood")
 
-    assert len(suggest(client, "limitvila")) == 10
+    assert len(suggest(client, "limitvila")) == 50
+
+
+def test_suggest_includes_all_barcelona_districts_and_postal_codes(
+    client: TestClient,  # noqa: F811
+    db: Session,  # noqa: F811
+) -> None:
+    expected_districts = {
+        "Ciutat Vella",
+        "L'Eixample",
+        "Sants-Montjuïc",
+        "Les Corts",
+        "Sarrià-Sant Gervasi",
+        "Gràcia",
+        "Horta-Guinardó",
+        "Nou Barris",
+        "Sant Andreu",
+        "Sant Martí",
+    }
+    district_results = {
+        item["name"]
+        for district in expected_districts
+        for item in suggest(client, district)
+        if item["type"] == "district" and item["name"] in expected_districts
+    }
+    postal_code_results = suggest(client, "080")
+
+    assert district_results == expected_districts
+    assert len(postal_code_results) == 42
+    assert {item["name"] for item in postal_code_results} == {
+        f"080{number:02d}" for number in range(1, 43)
+    }
 
 
 # con 1 o 2 letras ya coincidiria Barcelona, que viene en la migracion 004

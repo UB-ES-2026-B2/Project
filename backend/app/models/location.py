@@ -5,12 +5,13 @@ from app.db.base import Base
 
 
 class Location(Base):
-    """Ciudad, barrio o código postal del autocompletado del buscador (US 1.3.1)."""
+    """Ciudad, distrito, barrio o código postal del autocompletado del buscador."""
 
     __tablename__ = "locations"
     __table_args__ = (
         CheckConstraint(
-            "type IN ('city', 'neighborhood', 'postal_code')", name="ck_locations_type"
+            "type IN ('city', 'district', 'neighborhood', 'postal_code')",
+            name="ck_locations_type",
         ),
     )
     # el indice gin de name va solo en la migracion 004 porque sqlite no lo soporta
