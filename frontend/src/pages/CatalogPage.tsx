@@ -123,6 +123,8 @@ function CatalogPage() {
             <PropertyMapView
               locationId={location?.id ?? null}
               filterQuery={mapFilterParams.toString()}
+              isAuthenticated={isAuthenticated}
+              onRequireAuth={() => setIsAuthModalOpen(true)}
             />
           </aside>
         </section>

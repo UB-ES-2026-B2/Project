@@ -10,13 +10,15 @@ vi.mock('../../components/catalog/useProperties.js', () => ({
 }));
 
 vi.mock('../components/map/PropertyMapView', () => ({
-  default: ({ locationId, filterQuery }) => (
+  default: ({ locationId, filterQuery, onRequireAuth }) => (
     <div
       role="region"
       aria-label="Mapa de inmuebles"
       data-location-id={locationId ?? ''}
       data-filter-query={filterQuery}
-    />
+    >
+      <button type="button" onClick={onRequireAuth}>Pedir acceso desde el mapa</button>
+    </div>
   ),
 }));
 
@@ -91,6 +93,15 @@ describe('CatalogPage', () => {
     expect(JSON.parse(sessionStorage.getItem('pendingFavorite') ?? 'null')).toEqual({
       pendingFavoriteId: 'prop-1',
     });
+    expect(screen.getByRole('dialog')).toHaveTextContent('Inicia sesión para guardar favoritos');
+  });
+
+  it('connects the map favorite action to the catalog authentication modal', () => {
+    useProperties.mockReturnValue({ properties: [], isLoading: false });
+
+    renderCatalog();
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir acceso desde el mapa' }));
+
     expect(screen.getByRole('dialog')).toHaveTextContent('Inicia sesión para guardar favoritos');
   });
 

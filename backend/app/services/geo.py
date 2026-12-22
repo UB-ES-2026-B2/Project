@@ -1,3 +1,5 @@
+import math
+
 from fastapi import HTTPException, status
 
 
@@ -15,3 +17,23 @@ def validate_bounds(min_lng: float, min_lat: float, max_lng: float, max_lat: flo
         return
 
     raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
+
+
+def parse_bbox(raw: str) -> tuple[float, float, float, float]:
+    """Parsea min_lng,min_lat,max_lng,max_lat y valida sus límites geográficos."""
+    error = HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail="bbox debe ser min_lng,min_lat,max_lng,max_lat",
+    )
+    values = raw.split(",")
+    if len(values) != 4:
+        raise error
+    try:
+        min_lng, min_lat, max_lng, max_lat = (float(value) for value in values)
+    except ValueError as exc:
+        raise error from exc
+    if not all(math.isfinite(value) for value in (min_lng, min_lat, max_lng, max_lat)):
+        raise error
+
+    validate_bounds(min_lng, min_lat, max_lng, max_lat)
+    return min_lng, min_lat, max_lng, max_lat

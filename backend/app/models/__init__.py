@@ -5,6 +5,7 @@ from app.models.location import Location
 from app.models.property import Property
 from app.models.property_image import PropertyImage
 from app.models.saved_search import SavedSearch
+from app.models.territory import Territory
 from app.models.user import User
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "Property",
     "PropertyImage",
     "SavedSearch",
+    "Territory",
     "User",
 ]

@@ -24,7 +24,7 @@ from app.models.location import Location
 from app.models.property import Property
 from app.models.property_image import PropertyImage
 from app.models.user import User
-from app.services.geo import validate_bounds
+from app.services.geo import parse_bbox, validate_bounds
 from app.services.media import s3_storage
 
 logger = logging.getLogger(__name__)
@@ -341,10 +341,20 @@ def list_properties(
     min_rooms: Annotated[int | None, Query(ge=0, le=50, description="Habitaciones mínimas")] = None,
     min_surface: Annotated[int | None, Query(ge=0, description="Superficie mínima (m²)")] = None,
     max_surface: Annotated[int | None, Query(ge=0, description="Superficie máxima (m²)")] = None,
+    bbox: Annotated[
+        str | None,
+        Query(description="Límites geográficos min_lng,min_lat,max_lng,max_lat (WGS84)"),
+    ] = None,
 ) -> PaginatedProperties:
     check_range("El precio mínimo no puede ser mayor que el máximo", min_price, max_price)
     check_range("La superficie mínima no puede ser mayor que la máxima", min_surface, max_surface)
     query = select(Property).where(Property.is_active.is_(True))
+    if bbox is not None:
+        min_lng, min_lat, max_lng, max_lat = parse_bbox(bbox)
+        query = query.where(
+            Property.latitude.between(min_lat, max_lat),
+            Property.longitude.between(min_lng, max_lng),
+        )
     if min_price is not None:
         query = query.where(Property.price >= min_price)
     if max_price is not None:
