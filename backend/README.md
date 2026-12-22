@@ -13,6 +13,7 @@ API mínima del portal inmobiliario, construida con FastAPI y PostgreSQL/PostGIS
 - `POST` / `DELETE /api/v1/favorites/{property_id}` guarda o quita un favorito y `GET /api/v1/favorites` lista los del usuario (requieren token).
 - `GET /api/v1/locations/suggest?q=...` sugiere ciudades, barrios y códigos postales para el buscador.
 - `GET /api/v1/properties?location_id=...` filtra el catálogo por una de esas ubicaciones.
+- `GET /api/v1/properties?bbox=min_lng,min_lat,max_lng,max_lat` filtra el catálogo por los límites WGS84 del mapa; los bordes se incluyen.
 - La configuración llega por variables de entorno; no se guardan secretos en el código.
 
 La estructura y el alcance del primer vertical están explicados en
