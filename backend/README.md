@@ -163,6 +163,19 @@ sus barrios L'Eixample, Gràcia y Sants, y sus códigos postales, y enlaza con e
 inmuebles de ejemplo. Los tests de este endpoint necesitan PostgreSQL (SQLite no tiene
 `unaccent` ni `pg_trgm`) e incluyen uno que mide la latencia con 5000 ubicaciones.
 
+## Jerarquía territorial del mapa (US 3.3.1)
+
+`GET /api/v1/locations/hierarchy?lat=41.41&lng=2.15&zoom=13` devuelve los territorios
+que contienen el punto, ordenados de región a barrio. Cada breadcrumb incluye `level`,
+`name` y `bbox` como `[min_lng, min_lat, max_lng, max_lat]`. Si no se indica `zoom`,
+devuelve todos los niveles. Por debajo de 7 muestra región; desde 7, provincia; desde 10,
+municipio; y desde 13, barrio. Puntos sobre el mar o fuera de los territorios sembrados
+devuelven `{"breadcrumbs": []}`.
+
+La tabla independiente `territories` se crea en `012_create_territories`. Cataluña,
+Barcelona (provincia y municipio), Gràcia, L'Eixample y Sants son datos de ejemplo con
+bbox aproximados para la demo, no límites administrativos oficiales.
+
 ## Resumen de inmueble para el mapa (US 3.4.1)
 
 `GET /api/v1/properties/{property_id}/summary` devuelve `200` con un resumen ligero:
