@@ -12,11 +12,11 @@ name = "es-b2-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.168.3",
+  "fastapi>=0.168.5",
   "uvicorn[standard]>=0.58.0",
   "pydantic-settings>=2.16.4",
   "sqlalchemy>=2.1.10",
-  "psycopg[binary]>=3.3.10",
+  "psycopg[binary]>=3.3.11",
   "alembic>=1.20.1",
   # hash de contraseñas; se usa directamente, sin passlib (abandonado e incompatible con bcrypt 5)
   "bcrypt>=5.1.0,<6",
@@ -25,7 +25,7 @@ dependencies = [
   # formulario OAuth2 de POST /api/auth/login (botón Authorize de Swagger)
   "python-multipart>=0.0.37",
   # URLs prefirmadas de S3 para subir las fotos desde el navegador (US 6.2.1)
-  "boto3>=1.45.3",
+  "boto3>=1.45.8",
 ]
 
 [project.optional-dependencies]
